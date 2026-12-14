@@ -296,3 +296,84 @@ export interface PlatformSettings {
   azure_last_synced_at?: string | null;
   azure_last_error?: string | null;
 }
+
+export interface AutomationRule {
+  id: number;
+  rule_code: string;
+  name: string;
+  capability: string;
+  description: string;
+  enabled: boolean;
+  schedule_cron: string;
+  last_run_at?: string | null;
+  last_status: string;
+  last_summary?: string | null;
+  total_runs: number;
+}
+
+export interface AutomationRun {
+  id: number;
+  rule_id?: number | null;
+  run_uid: string;
+  capability: string;
+  trigger_type: string;
+  status: string;
+  items_processed: number;
+  actions_taken: number;
+  duration_ms: number;
+  summary: string;
+  started_at: string;
+  completed_at: string;
+}
+
+export interface RenewalTicket {
+  id: number;
+  ticket_key: string;
+  certificate_id: number;
+  certificate_name?: string | null;
+  common_name?: string | null;
+  cloud_provider?: string | null;
+  days_remaining?: number | null;
+  renewal_id?: number | null;
+  title: string;
+  priority: string;
+  status: string;
+  assigned_team: string;
+  external_itsm_system: string;
+  due_date: string;
+  created_by: string;
+  notes?: string | null;
+  created_at: string;
+  closed_at?: string | null;
+}
+
+export interface NotificationDispatch {
+  id: number;
+  certificate_id: number;
+  common_name?: string | null;
+  alert_id?: number | null;
+  channel: string;
+  recipient: string;
+  severity: string;
+  subject: string;
+  body_preview: string;
+  delivery_status: string;
+  dispatched_at: string;
+}
+
+export interface IssuerValidityRecord {
+  certificate_id: number;
+  cert_uid: string;
+  common_name: string;
+  cloud_provider: string;
+  ca_name: string;
+  issuer_organization: string;
+  ca_approved: boolean;
+  valid_from: string;
+  valid_until: string;
+  total_lifetime_days: number;
+  days_remaining: number;
+  auto_renewal_enabled: boolean;
+  lifecycle_status: string;
+  validity_health: string;
+}

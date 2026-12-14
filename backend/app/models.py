@@ -349,3 +349,72 @@ class CertificateScanHistory(Base, AuditMetadataMixin):
     summary = Column(Text, nullable=False)
 
     cloud_account = relationship("CloudAccount", back_populates="scan_history")
+
+
+class AutomationRule(Base, AuditMetadataMixin):
+    __tablename__ = "automation_rules"
+
+    id = Column(Integer, primary_key=True, index=True)
+    rule_code = Column(String(64), nullable=False, unique=True)
+    name = Column(String(160), nullable=False)
+    capability = Column(String(64), nullable=False)
+    # discover_ssl, monitor_expiry, identify_invalid, track_issuer_validity,
+    # send_notifications, create_tickets, automate_approved_renewals, verify_post_renewal
+    description = Column(Text, nullable=False)
+    enabled = Column(Boolean, nullable=False, default=True)
+    schedule_cron = Column(String(64), nullable=False, default="Every 15 mins")
+    last_run_at = Column(DateTime(timezone=True), nullable=True)
+    last_status = Column(String(32), nullable=False, default="idle")  # idle, success, failed
+    last_summary = Column(Text, nullable=True)
+    total_runs = Column(Integer, nullable=False, default=0)
+
+
+class AutomationRun(Base, AuditMetadataMixin):
+    __tablename__ = "automation_runs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    rule_id = Column(Integer, ForeignKey("automation_rules.id"), nullable=True, index=True)
+    run_uid = Column(String(64), nullable=False, unique=True)
+    capability = Column(String(64), nullable=False)
+    trigger_type = Column(String(32), nullable=False, default="manual")  # scheduled, manual, pipeline
+    status = Column(String(32), nullable=False, default="completed")
+    items_processed = Column(Integer, nullable=False, default=0)
+    actions_taken = Column(Integer, nullable=False, default=0)
+    duration_ms = Column(Integer, nullable=False, default=120)
+    summary = Column(Text, nullable=False)
+    started_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    completed_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class RenewalTicket(Base, AuditMetadataMixin):
+    __tablename__ = "renewal_tickets"
+
+    id = Column(Integer, primary_key=True, index=True)
+    ticket_key = Column(String(64), nullable=False, unique=True, index=True)  # e.g. CLM-TKT-1001
+    certificate_id = Column(Integer, ForeignKey("certificates.id"), nullable=False, index=True)
+    renewal_id = Column(Integer, ForeignKey("certificate_renewals.id"), nullable=True)
+    title = Column(String(220), nullable=False)
+    priority = Column(String(16), nullable=False, default="High")  # Critical, High, Medium, Low
+    status = Column(String(32), nullable=False, default="open")  # open, in_progress, approved, verified_closed
+    assigned_team = Column(String(128), nullable=False)
+    external_itsm_system = Column(String(64), nullable=False, default="Jira / ServiceNow Sync")
+    due_date = Column(DateTime(timezone=True), nullable=False)
+    created_by = Column(String(128), nullable=False, default="clm-ticket-automation")
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    closed_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class NotificationDispatch(Base, AuditMetadataMixin):
+    __tablename__ = "notification_dispatches"
+
+    id = Column(Integer, primary_key=True, index=True)
+    certificate_id = Column(Integer, ForeignKey("certificates.id"), nullable=False, index=True)
+    alert_id = Column(Integer, ForeignKey("certificate_alerts.id"), nullable=True)
+    channel = Column(String(32), nullable=False)  # Email, Slack, Teams
+    recipient = Column(String(160), nullable=False)
+    severity = Column(String(16), nullable=False)
+    subject = Column(String(220), nullable=False)
+    body_preview = Column(Text, nullable=False)
+    delivery_status = Column(String(32), nullable=False, default="sent")  # sent, failed
+    dispatched_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)

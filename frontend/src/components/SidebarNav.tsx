@@ -27,6 +27,7 @@ import GavelIcon from "@mui/icons-material/Gavel";
 import HistoryIcon from "@mui/icons-material/History";
 import CloudDoneIcon from "@mui/icons-material/CloudDone";
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
+import AutoModeIcon from "@mui/icons-material/AutoMode";
 import MenuOpenIcon from "@mui/icons-material/MenuOpen";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { PlatformSettings } from "../types";
@@ -60,6 +61,7 @@ export const NAV_GROUPS: Array<{ title: string; items: NavItemDef[] }> = [
   {
     title: "Automation & Governance",
     items: [
+      { tabIndex: 10, label: "Automations", icon: <AutoModeIcon fontSize="small" /> },
       { tabIndex: 6, label: "Renewal Automation", icon: <AutorenewIcon fontSize="small" /> },
       { tabIndex: 7, label: "Certificate Authorities", icon: <AccountBalanceIcon fontSize="small" /> },
       { tabIndex: 8, label: "Compliance", icon: <GavelIcon fontSize="small" /> },

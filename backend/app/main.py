@@ -5,6 +5,7 @@ from sqlalchemy import inspect, text
 
 from app.config import settings
 from app.database import Base, SessionLocal, engine
+from app.engines.automation_engine import ensure_default_automation_rules
 from app.routers import certificates, dashboard, operations
 from app.seed import seed_database
 
@@ -26,6 +27,10 @@ def _ensure_data_origin_columns() -> None:
         "certificate_policies",
         "certificate_audit_logs",
         "certificate_scan_history",
+        "automation_rules",
+        "automation_runs",
+        "renewal_tickets",
+        "notification_dispatches",
     ]
     with engine.begin() as conn:
         for table in tables_needing_origin:
@@ -44,6 +49,7 @@ async def lifespan(_app: FastAPI):
     db = SessionLocal()
     try:
         seed_database(db)
+        ensure_default_automation_rules(db)
     finally:
         db.close()
     yield

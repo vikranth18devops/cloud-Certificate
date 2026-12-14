@@ -97,3 +97,18 @@ Interactive OpenAPI / Swagger UI: `http://127.0.0.1:8000/docs`
 | `POST` | `/api/v1/azure/authenticate` | Authenticate using `portal_browser`, `email_password`, `az_cli`, or `service_principal` and sync live Azure Key Vault, App Gateway, and App Service certificates |
 | `POST` | `/api/v1/azure/sync` | Re-sync live Azure certificates using the active session |
 | `POST` | `/api/v1/azure/disconnect` | Clear ephemeral ARM/Key Vault session tokens and mark Azure Portal disconnected |
+
+---
+
+## Automations Center (8 Core Capabilities)
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/automations/rules` | List all 8 automation rules (`AUTO-01` .. `AUTO-08`) with schedules and run status |
+| `PATCH` | `/api/v1/automations/rules/{rule_id}` | Enable/disable an automation rule or update its schedule |
+| `POST` | `/api/v1/automations/rules/{rule_id}/run` | Execute a single automation capability on demand |
+| `POST` | `/api/v1/automations/run-all` | Execute all enabled automation capabilities in lifecycle order |
+| `GET` | `/api/v1/automations/runs` | List recent automation execution runs |
+| `GET` | `/api/v1/automations/tickets` | List automated renewal tickets (`CLM-TKT-*`) |
+| `GET` | `/api/v1/automations/notifications` | List dispatched expiry notifications across Email, Slack, and Teams |
+| `GET` | `/api/v1/automations/issuer-validity` | Return issuer trust & validity lifecycle tracker for all active-scope certificates |

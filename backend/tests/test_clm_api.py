@@ -157,3 +157,37 @@ def test_mock_data_toggle_and_azure_auth_validation(client: TestClient):
     )
     assert bad_pw.status_code == 400
 
+
+def test_eight_automations_pipeline(client: TestClient):
+    rules = client.get("/api/v1/automations/rules").json()
+    assert len(rules) == 8
+    caps = {r["capability"] for r in rules}
+    assert caps == {
+        "discover_ssl",
+        "monitor_expiry",
+        "identify_invalid",
+        "track_issuer_validity",
+        "send_notifications",
+        "create_tickets",
+        "automate_approved_renewals",
+        "verify_post_renewal",
+    }
+
+    # Toggle a rule off & back on
+    toggled = client.patch(f"/api/v1/automations/rules/{rules[0]['id']}", json={"enabled": False})
+    assert toggled.status_code == 200
+    assert toggled.json()["enabled"] is False
+    client.patch(f"/api/v1/automations/rules/{rules[0]['id']}", json={"enabled": True})
+
+    # Run all 8 automations end-to-end
+    runs = client.post("/api/v1/automations/run-all")
+    assert runs.status_code == 200
+    assert len(runs.json()) == 8
+
+    # Verify tickets, notifications, issuer-validity, and run history populated
+    assert len(client.get("/api/v1/automations/tickets").json()) >= 1
+    assert len(client.get("/api/v1/automations/notifications").json()) >= 1
+    assert len(client.get("/api/v1/automations/issuer-validity").json()) >= 14
+    assert len(client.get("/api/v1/automations/runs").json()) >= 8
+
+

@@ -42,13 +42,18 @@ import {
   AlertItem,
   ApplicationMapping,
   AuditLog,
+  AutomationRule,
+  AutomationRun,
   Certificate,
   CloudAccount,
   ExpiryThreshold,
   GovernancePolicy,
   Issuer,
+  IssuerValidityRecord,
+  NotificationDispatch,
   OverviewResponse,
   PlatformSettings,
+  RenewalTicket,
   RenewalWorkflow,
   ScanHistory,
   SecurityFinding,
@@ -71,6 +76,7 @@ import { TabRenewals } from "./components/TabRenewals";
 import { TabAuthorities } from "./components/TabAuthorities";
 import { TabCompliance } from "./components/TabCompliance";
 import { TabAudit } from "./components/TabAudit";
+import { TabAutomations } from "./components/TabAutomations";
 
 export const App: React.FC = () => {
   const [themeMode, setThemeMode] = useState<PaletteMode>(() => {
@@ -103,6 +109,11 @@ export const App: React.FC = () => {
   const [issuers, setIssuers] = useState<Issuer[]>([]);
   const [policies, setPolicies] = useState<GovernancePolicy[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [autoRules, setAutoRules] = useState<AutomationRule[]>([]);
+  const [autoRuns, setAutoRuns] = useState<AutomationRun[]>([]);
+  const [renewalTickets, setRenewalTickets] = useState<RenewalTicket[]>([]);
+  const [notifDispatches, setNotifDispatches] = useState<NotificationDispatch[]>([]);
+  const [issuerValidity, setIssuerValidity] = useState<IssuerValidityRecord[]>([]);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -122,6 +133,11 @@ export const App: React.FC = () => {
         iss,
         pol,
         aud,
+        rules,
+        runs,
+        tickets,
+        notifs,
+        issVal,
       ] = await Promise.all([
         clmApi.getSettings(),
         clmApi.getOverview(),
@@ -136,6 +152,11 @@ export const App: React.FC = () => {
         clmApi.getIssuers(),
         clmApi.getPolicies(),
         clmApi.getAuditLogs(),
+        clmApi.getAutomationRules(),
+        clmApi.getAutomationRuns(),
+        clmApi.getRenewalTickets(),
+        clmApi.getNotifications(),
+        clmApi.getIssuerValidity(),
       ]);
       setSettings(cfg);
       setOverview(ov);
@@ -150,6 +171,11 @@ export const App: React.FC = () => {
       setIssuers(iss);
       setPolicies(pol);
       setAuditLogs(aud);
+      setAutoRules(rules);
+      setAutoRuns(runs);
+      setRenewalTickets(tickets);
+      setNotifDispatches(notifs);
+      setIssuerValidity(issVal);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load CLM backend");
     } finally {
@@ -630,6 +656,17 @@ export const App: React.FC = () => {
                 {tab === 8 && <TabCompliance policies={policies} onRefresh={loadAll} />}
                 {tab === 9 && (
                   <TabAudit logs={auditLogs} onSelectCert={(id) => setSelectedCertId(id)} />
+                )}
+                {tab === 10 && (
+                  <TabAutomations
+                    rules={autoRules}
+                    runs={autoRuns}
+                    tickets={renewalTickets}
+                    notifications={notifDispatches}
+                    issuerValidity={issuerValidity}
+                    onSelectCert={(id) => setSelectedCertId(id)}
+                    onRefresh={loadAll}
+                  />
                 )}
               </Box>
             )}

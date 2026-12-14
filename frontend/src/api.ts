@@ -2,15 +2,20 @@ import {
   AlertItem,
   ApplicationMapping,
   AuditLog,
+  AutomationRule,
+  AutomationRun,
   Certificate,
   CertificateDetail,
   CloudAccount,
   ExpiryThreshold,
   GovernancePolicy,
   Issuer,
+  IssuerValidityRecord,
+  NotificationDispatch,
   OverviewResponse,
   Owner,
   PlatformSettings,
+  RenewalTicket,
   RenewalWorkflow,
   ScanHistory,
   SecurityFinding,
@@ -161,4 +166,19 @@ export const clmApi = {
     ),
   disconnectAzure: () =>
     req<PlatformSettings>("/azure/disconnect", { method: "POST" }),
+
+  getAutomationRules: () => req<AutomationRule[]>("/automations/rules"),
+  updateAutomationRule: (id: number, payload: { enabled?: boolean; schedule_cron?: string }) =>
+    req<AutomationRule>(`/automations/rules/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  runAutomationRule: (id: number) =>
+    req<AutomationRun>(`/automations/rules/${id}/run`, { method: "POST" }),
+  runAllAutomations: () =>
+    req<AutomationRun[]>("/automations/run-all", { method: "POST" }),
+  getAutomationRuns: () => req<AutomationRun[]>("/automations/runs"),
+  getRenewalTickets: () => req<RenewalTicket[]>("/automations/tickets"),
+  getNotifications: () => req<NotificationDispatch[]>("/automations/notifications"),
+  getIssuerValidity: () => req<IssuerValidityRecord[]>("/automations/issuer-validity"),
 };

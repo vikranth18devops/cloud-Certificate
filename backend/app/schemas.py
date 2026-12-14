@@ -383,3 +383,97 @@ class AzureAuthRequest(BaseModel):
     client_secret: Optional[str] = None
     subscription_id: Optional[str] = None
     disable_mock_data: bool = True
+
+
+class AutomationRuleOut(BaseModel):
+    id: int
+    rule_code: str
+    name: str
+    capability: str
+    description: str
+    enabled: bool
+    schedule_cron: str
+    last_run_at: Optional[datetime] = None
+    last_status: str
+    last_summary: Optional[str] = None
+    total_runs: int
+
+    model_config = {"from_attributes": True}
+
+
+class AutomationRuleUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    schedule_cron: Optional[str] = None
+
+
+class AutomationRunOut(BaseModel):
+    id: int
+    rule_id: Optional[int] = None
+    run_uid: str
+    capability: str
+    trigger_type: str
+    status: str
+    items_processed: int
+    actions_taken: int
+    duration_ms: int
+    summary: str
+    started_at: datetime
+    completed_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class RenewalTicketOut(BaseModel):
+    id: int
+    ticket_key: str
+    certificate_id: int
+    certificate_name: Optional[str] = None
+    common_name: Optional[str] = None
+    cloud_provider: Optional[str] = None
+    days_remaining: Optional[int] = None
+    renewal_id: Optional[int] = None
+    title: str
+    priority: str
+    status: str
+    assigned_team: str
+    external_itsm_system: str
+    due_date: datetime
+    created_by: str
+    notes: Optional[str] = None
+    created_at: datetime
+    closed_at: Optional[datetime] = None
+
+    model_config = {"from_attributes": True}
+
+
+class NotificationDispatchOut(BaseModel):
+    id: int
+    certificate_id: int
+    common_name: Optional[str] = None
+    alert_id: Optional[int] = None
+    channel: str
+    recipient: str
+    severity: str
+    subject: str
+    body_preview: str
+    delivery_status: str
+    dispatched_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class IssuerValidityRecordOut(BaseModel):
+    certificate_id: int
+    cert_uid: str
+    common_name: str
+    cloud_provider: str
+    ca_name: str
+    issuer_organization: str
+    ca_approved: bool
+    valid_from: datetime
+    valid_until: datetime
+    total_lifetime_days: int
+    days_remaining: int
+    auto_renewal_enabled: bool
+    lifecycle_status: str
+    validity_health: str

@@ -28,17 +28,29 @@ from app.models import (
     CertificateScanHistory,
     CertificateSecurityFinding,
     CloudAccount,
+    NotificationDispatch,
+    RenewalTicket,
+)
+from app.engines.automation_engine import (
+    ensure_default_automation_rules,
+    run_all_automations,
+    run_automation_capability,
 )
 from app.schemas import (
     AlertOut,
     ApplicationOut,
     AuditLogOut,
+    AutomationRuleOut,
+    AutomationRuleUpdate,
+    AutomationRunOut,
     AzureAuthRequest,
     CloudAccountOut,
     DiscoveryTriggerRequest,
     EndpointScanRequest,
     IssuerOut,
+    IssuerValidityRecordOut,
     MockToggleRequest,
+    NotificationDispatchOut,
     OwnerOut,
     PlatformSettingsOut,
     PolicyOut,
@@ -46,6 +58,7 @@ from app.schemas import (
     RenewalActionRequest,
     RenewalInitiateRequest,
     RenewalOut,
+    RenewalTicketOut,
     ScanHistoryOut,
     SecurityFindingOut,
 )
@@ -518,3 +531,156 @@ def azure_sync_now(db: Session = Depends(get_db)):
 @router.post("/azure/disconnect", response_model=PlatformSettingsOut)
 def azure_disconnect(db: Session = Depends(get_db)):
     return disconnect_azure_portal(db)
+
+
+# ---- Automations Center (8 Core Capabilities) ----
+@router.get("/automations/rules", response_model=list[AutomationRuleOut])
+def list_automation_rules(db: Session = Depends(get_db)):
+    return ensure_default_automation_rules(db)
+
+
+@router.patch("/automations/rules/{rule_id}", response_model=AutomationRuleOut)
+def update_automation_rule(
+    rule_id: int, payload: AutomationRuleUpdate, db: Session = Depends(get_db)
+):
+    from app.models import AutomationRule
+
+    rule = db.query(AutomationRule).filter(AutomationRule.id == rule_id).first()
+    if not rule:
+        raise HTTPException(status_code=404, detail="Automation rule not found")
+    if payload.enabled is not None:
+        rule.enabled = payload.enabled
+    if payload.schedule_cron is not None:
+        rule.schedule_cron = payload.schedule_cron
+    db.commit()
+    db.refresh(rule)
+    return rule
+
+
+@router.post("/automations/rules/{rule_id}/run", response_model=AutomationRunOut)
+def run_single_automation(rule_id: int, db: Session = Depends(get_db)):
+    from app.models import AutomationRule
+
+    rule = db.query(AutomationRule).filter(AutomationRule.id == rule_id).first()
+    if not rule:
+        raise HTTPException(status_code=404, detail="Automation rule not found")
+    return run_automation_capability(db, rule.capability, trigger_type="manual")
+
+
+@router.post("/automations/run-all", response_model=list[AutomationRunOut])
+def trigger_all_automations(db: Session = Depends(get_db)):
+    return run_all_automations(db, trigger_type="manual")
+
+
+@router.get("/automations/runs", response_model=list[AutomationRunOut])
+def list_automation_runs(db: Session = Depends(get_db)):
+    from app.models import AutomationRun
+
+    return (
+        apply_origin_filter(db.query(AutomationRun), AutomationRun, db)
+        .order_by(AutomationRun.started_at.desc())
+        .limit(40)
+        .all()
+    )
+
+
+@router.get("/automations/tickets", response_model=list[RenewalTicketOut])
+def list_renewal_tickets(db: Session = Depends(get_db)):
+    certs = {c.id: c for c in apply_origin_filter(db.query(Certificate), Certificate, db).all()}
+    tickets = (
+        apply_origin_filter(db.query(RenewalTicket), RenewalTicket, db)
+        .order_by(RenewalTicket.created_at.desc())
+        .all()
+    )
+    return [
+        RenewalTicketOut(
+            id=t.id,
+            ticket_key=t.ticket_key,
+            certificate_id=t.certificate_id,
+            certificate_name=certs[t.certificate_id].name if t.certificate_id in certs else None,
+            common_name=certs[t.certificate_id].common_name if t.certificate_id in certs else None,
+            cloud_provider=certs[t.certificate_id].cloud_provider if t.certificate_id in certs else None,
+            days_remaining=certs[t.certificate_id].days_remaining if t.certificate_id in certs else None,
+            renewal_id=t.renewal_id,
+            title=t.title,
+            priority=t.priority,
+            status=t.status,
+            assigned_team=t.assigned_team,
+            external_itsm_system=t.external_itsm_system,
+            due_date=t.due_date,
+            created_by=t.created_by,
+            notes=t.notes,
+            created_at=t.created_at,
+            closed_at=t.closed_at,
+        )
+        for t in tickets
+    ]
+
+
+@router.get("/automations/notifications", response_model=list[NotificationDispatchOut])
+def list_notification_dispatches(db: Session = Depends(get_db)):
+    certs = {c.id: c for c in apply_origin_filter(db.query(Certificate), Certificate, db).all()}
+    items = (
+        apply_origin_filter(db.query(NotificationDispatch), NotificationDispatch, db)
+        .order_by(NotificationDispatch.dispatched_at.desc())
+        .limit(60)
+        .all()
+    )
+    return [
+        NotificationDispatchOut(
+            id=n.id,
+            certificate_id=n.certificate_id,
+            common_name=certs[n.certificate_id].common_name if n.certificate_id in certs else None,
+            alert_id=n.alert_id,
+            channel=n.channel,
+            recipient=n.recipient,
+            severity=n.severity,
+            subject=n.subject,
+            body_preview=n.body_preview,
+            delivery_status=n.delivery_status,
+            dispatched_at=n.dispatched_at,
+        )
+        for n in items
+    ]
+
+
+@router.get("/automations/issuer-validity", response_model=list[IssuerValidityRecordOut])
+def list_issuer_validity_tracker(db: Session = Depends(get_db)):
+    certs = (
+        apply_origin_filter(db.query(Certificate), Certificate, db)
+        .order_by(Certificate.days_remaining.asc())
+        .all()
+    )
+    approved_map = {i.name: i.is_approved for i in db.query(CertificateIssuer).all()}
+    result: list[IssuerValidityRecordOut] = []
+    for c in certs:
+        lifetime = max((c.valid_until - c.valid_from).days, 0)
+        if c.days_remaining <= 0 or c.lifecycle_status in ("expired", "revoked"):
+            health = "Invalid / Expired"
+        elif c.days_remaining <= 15:
+            health = "Critical Window"
+        elif c.days_remaining <= 30:
+            health = "Renewal Due"
+        elif lifetime > 398 or not approved_map.get(c.ca_name, True):
+            health = "Policy Warning"
+        else:
+            health = "Healthy"
+        result.append(
+            IssuerValidityRecordOut(
+                certificate_id=c.id,
+                cert_uid=c.cert_uid,
+                common_name=c.common_name,
+                cloud_provider=c.cloud_provider,
+                ca_name=c.ca_name,
+                issuer_organization=c.issuer_organization,
+                ca_approved=approved_map.get(c.ca_name, False),
+                valid_from=c.valid_from,
+                valid_until=c.valid_until,
+                total_lifetime_days=lifetime,
+                days_remaining=c.days_remaining,
+                auto_renewal_enabled=c.auto_renewal_enabled,
+                lifecycle_status=c.lifecycle_status,
+                validity_health=health,
+            )
+        )
+    return result
