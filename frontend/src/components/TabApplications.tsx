@@ -37,11 +37,12 @@ export const TabApplications: React.FC<Props> = ({ applications, onSelectCert })
         </Stack>
       </Paper>
 
-      <Grid container spacing={2.5}>
+      <Grid container spacing={2.5} alignItems="stretch">
         {applications.map((app) => (
           <Grid key={app.id} size={{ xs: 12, lg: 6 }}>
-            <Paper sx={{ p: 2.5, height: "100%" }}>
-              <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 1.5 }}>
+            <Paper className="clm-hover-card" sx={{ p: 2.5, height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <Box>
+              <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems="flex-start" spacing={1} sx={{ mb: 1.5 }}>
                 <Box>
                   <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.4 }}>
                     <Chip size="small" label={app.code} variant="outlined" />
@@ -67,7 +68,8 @@ export const TabApplications: React.FC<Props> = ({ applications, onSelectCert })
               <Typography variant="subtitle2" color="primary" sx={{ mb: 1 }}>
                 Application Component Topology
               </Typography>
-              <Table size="small" sx={{ mb: 2 }}>
+              <Box sx={{ overflowX: "auto", mb: 2 }}>
+              <Table size="small">
                 <TableHead>
                   <TableRow>
                     <TableCell>Component</TableCell>
@@ -87,7 +89,9 @@ export const TabApplications: React.FC<Props> = ({ applications, onSelectCert })
                   ))}
                 </TableBody>
               </Table>
-
+              </Box>
+              </Box>
+              <Box>
               <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
                 Linked Certificates ({app.certificates_count})
               </Typography>
@@ -106,6 +110,7 @@ export const TabApplications: React.FC<Props> = ({ applications, onSelectCert })
                   />
                 ))}
               </Stack>
+              </Box>
             </Paper>
           </Grid>
         ))}

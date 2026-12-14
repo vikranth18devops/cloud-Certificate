@@ -10,6 +10,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
   Typography,
@@ -18,9 +19,7 @@ import {
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import ShieldIcon from "@mui/icons-material/Shield";
 import AutorenewIcon from "@mui/icons-material/Autorenew";
-import VerifiedIcon from "@mui/icons-material/Verified";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
-import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import CloudSyncIcon from "@mui/icons-material/CloudSync";
 import SecurityIcon from "@mui/icons-material/Security";
 import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
@@ -64,7 +63,7 @@ const RingGauge: React.FC<{ value: number; label: string; color: string; bgTrack
   const offset = circumference - (Math.min(Math.max(value, 0), 100) / 100) * circumference;
 
   return (
-    <Stack alignItems="center" spacing={0.8}>
+    <Stack alignItems="center" spacing={0.8} className="clm-ring-hover" sx={{ cursor: "default" }}>
       <Box sx={{ position: "relative", width: 84, height: 84 }}>
         <svg width="84" height="84" viewBox="0 0 84 84">
           <circle cx="42" cy="42" r={radius} fill="none" stroke={bgTrack} strokeWidth="8" />
@@ -146,7 +145,9 @@ export const TabOverview: React.FC<Props> = ({
     const rsaStrong = certificates.filter(
       (c) => c.key_algorithm.toUpperCase() === "RSA" && c.key_size >= 2048
     ).length;
-    const weak = certificates.filter((c) => c.weak_algorithm || (c.key_algorithm === "RSA" && c.key_size < 2048)).length;
+    const weak = certificates.filter(
+      (c) => c.weak_algorithm || (c.key_algorithm === "RSA" && c.key_size < 2048)
+    ).length;
     const autoRenew = certificates.filter((c) => c.auto_renewal_enabled).length;
     const ctLogged = certificates.filter((c) => c.ct_logged).length;
     const hsmProtected = certificates.filter((c) => c.private_key_protected).length;
@@ -169,66 +170,47 @@ export const TabOverview: React.FC<Props> = ({
     [issuers]
   );
 
-  const kpis = [
+  // 2x2 Executive Metric Grid (replaces the old 6-column cramped row)
+  const heroMetrics = [
     {
-      label: "Total Certificates",
+      label: "Total Managed Certificates",
       value: data.total_certificates,
       pill: `${data.active_certificates} active`,
-      sub: "Cloud & host inventory",
-      color: "#5d87ff",
-      well: isLight ? "#ecf2ff" : "rgba(93,135,255,0.18)",
+      sub: `${data.shadow_certificates} shadow · ${data.orphan_certificates} unowned`,
+      color: "#3874ff",
+      well: isLight ? "#eef4ff" : "rgba(56,116,255,0.18)",
       icon: <ShieldIcon fontSize="small" />,
       tab: 1,
     },
     {
-      label: "Expiring ≤ 30d",
+      label: "Expiring Within 30 Days",
       value: data.expiring_in_30_days,
-      pill: `${data.expiring_in_7_days} ≤ 7d`,
-      sub: "Upcoming renewals",
-      color: "#ffae1f",
-      well: isLight ? "#fef5e5" : "rgba(255,174,31,0.18)",
+      pill: `${data.expiring_in_7_days} critical ≤ 7d`,
+      sub: "Automated escalation thresholds",
+      color: "#e5780b",
+      well: isLight ? "#fff6e9" : "rgba(229,120,11,0.18)",
       icon: <WarningAmberIcon fontSize="small" />,
       tab: 2,
     },
     {
-      label: "Expired / Revoked",
+      label: "Expired & Revoked Queue",
       value: data.expired_certificates + data.revoked_certificates,
-      pill: `${data.expired_certificates} exp`,
-      sub: `${data.revoked_certificates} revoked by CA`,
-      color: "#fa896b",
-      well: isLight ? "#fdede8" : "rgba(250,137,107,0.18)",
+      pill: `${data.expired_certificates} expired`,
+      sub: `${data.revoked_certificates} revoked by CA (OCSP/CRL)`,
+      color: "#fa3b1d",
+      well: isLight ? "#ffece9" : "rgba(250,59,29,0.18)",
       icon: <ErrorOutlineIcon fontSize="small" />,
       tab: 2,
     },
     {
-      label: "Renewal SLA",
+      label: "Renewal Automation SLA",
       value: `${data.renewal_success_rate}%`,
-      pill: "Verified",
-      sub: "Zero-downtime TLS",
-      color: "#13deb9",
-      well: isLight ? "#e6fffa" : "rgba(19,222,185,0.18)",
+      pill: "Verified TLS",
+      sub: `Security ${data.average_security_score}/100 · Policy ${data.compliance_score}%`,
+      color: "#25b003",
+      well: isLight ? "#ebf9e6" : "rgba(37,176,3,0.18)",
       icon: <AutorenewIcon fontSize="small" />,
       tab: 6,
-    },
-    {
-      label: "Security Score",
-      value: `${data.average_security_score}`,
-      pill: `${data.compliance_score}% policy`,
-      sub: "13-point crypto check",
-      color: "#49beff",
-      well: isLight ? "#e8f7ff" : "rgba(73,190,255,0.18)",
-      icon: <VerifiedIcon fontSize="small" />,
-      tab: 3,
-    },
-    {
-      label: "Shadow & Orphan",
-      value: data.shadow_certificates + data.orphan_certificates,
-      pill: `${data.orphan_certificates} unowned`,
-      sub: `${data.shadow_certificates} unmanaged edge`,
-      color: "#7c3aed",
-      well: isLight ? "#f3e8ff" : "rgba(124,58,237,0.18)",
-      icon: <VisibilityOffIcon fontSize="small" />,
-      tab: 3,
     },
   ];
 
@@ -236,157 +218,126 @@ export const TabOverview: React.FC<Props> = ({
 
   return (
     <Stack spacing={3}>
-      {/* TailwindAdmin React Welcome Banner + Quick Operations */}
-      <Paper
-        className="clm-bento-pop"
-        sx={{
-          p: { xs: 2.2, sm: 2.8 },
-          background: isLight
-            ? "linear-gradient(135deg, #ecf2ff 0%, #f8fafc 52%, #e8f7ff 100%)"
-            : "linear-gradient(135deg, #17213b 0%, #111827 55%, #112233 100%)",
-          borderColor: isLight ? "#dbe4ff" : "rgba(93,135,255,0.22)",
-        }}
-      >
-        <Stack
-          direction={{ xs: "column", lg: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "flex-start", lg: "center" }}
-          spacing={2.5}
-        >
-          <Box>
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.8 }}>
-              <Box className="clm-pulse-dot" sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: "#10b981" }} />
-              <Typography variant="subtitle2" color="primary.main">
-                Certificate Care Pulse · Live Telemetry
-              </Typography>
-            </Stack>
-            <Typography variant="h5" sx={{ mb: 0.5 }}>
-              Keep Every Multi-Cloud Certificate Healthy & Auto-Renewed
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Unified discovery across Azure, AWS, GCP, Kubernetes, VMs & external endpoints — tracking {applications.length} business apps, {issuers.length} CAs, and {policies.filter((p) => p.enabled).length} active compliance rules.
-            </Typography>
-          </Box>
-
-          <Stack direction="row" spacing={1.1} flexWrap="wrap" useFlexGap>
-            <Button
-              size="small"
-              variant="outlined"
-              color="secondary"
-              startIcon={<CloudSyncIcon />}
-              disabled={quickBusy !== null}
-              onClick={() => runQuickAction("sync", () => clmApi.syncDiscovery({}))}
-              sx={{ bgcolor: isLight ? "#ffffff" : "transparent" }}
-            >
-              {quickBusy === "sync" ? "Syncing..." : "Sync Discovery"}
-            </Button>
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<SecurityIcon />}
-              disabled={quickBusy !== null}
-              onClick={() => runQuickAction("sec", () => clmApi.runSecurityAssess())}
-              sx={{ bgcolor: isLight ? "#ffffff" : "transparent" }}
-            >
-              {quickBusy === "sec" ? "Assessing..." : "Security Scan"}
-            </Button>
-            <Button
-              size="small"
-              variant="outlined"
-              color="warning"
-              startIcon={<NotificationsActiveIcon />}
-              disabled={quickBusy !== null}
-              onClick={() => runQuickAction("exp", () => clmApi.evaluateAlerts())}
-              sx={{ bgcolor: isLight ? "#ffffff" : "transparent" }}
-            >
-              {quickBusy === "exp" ? "Evaluating..." : "Check Expiry"}
-            </Button>
-            <Button
-              size="small"
-              variant="contained"
-              endIcon={<ArrowForwardIcon />}
-              onClick={() => onNavigateTab(6)}
-            >
-              Renewal Queue
-            </Button>
-          </Stack>
-        </Stack>
-      </Paper>
-
-      {/* Staggered Bento KPI Tiles */}
-      <Grid container spacing={2.2}>
-        {kpis.map((k, idx) => (
-          <Grid key={k.label} size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
-            <Paper
-              onClick={() => onNavigateTab(k.tab)}
-              sx={{
-                p: 2.3,
-                cursor: "pointer",
-                height: "100%",
-                animation: `bentoPopIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) ${idx * 0.05}s both`,
-                "&:hover": {
-                  borderColor: k.color,
-                  transform: "translateY(-5px) scale(1.01)",
-                  boxShadow: isLight
-                    ? `0 16px 32px -10px ${k.color}33`
-                    : "0 14px 30px rgba(0,0,0,0.5)",
-                },
-              }}
-            >
-              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.8 }}>
-                <Box
-                  sx={{
-                    width: 42,
-                    height: 42,
-                    borderRadius: "50%",
-                    bgcolor: k.well,
-                    color: k.color,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {k.icon}
-                </Box>
-                <Chip
-                  size="small"
-                  label={k.pill}
-                  sx={{
-                    height: 22,
-                    fontSize: "0.69rem",
-                    bgcolor: k.well,
-                    color: k.color,
-                    fontWeight: 700,
-                  }}
-                />
-              </Stack>
-              <Typography variant="h4" sx={{ fontVariantNumeric: "tabular-nums", mb: 0.4 }}>
-                {k.value}
-              </Typography>
-              <Typography variant="body2" fontWeight={700} sx={{ mb: 0.2 }}>
-                {k.label}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {k.sub}
-              </Typography>
-            </Paper>
-          </Grid>
-        ))}
-      </Grid>
-
-      {/* Row 2: Health Rings + Expiry Horizon */}
-      <Grid container spacing={2.5}>
-        <Grid size={{ xs: 12, md: 5 }}>
+      {/* Row 1: Asymmetric 2-Zone Executive Split (7 cols 2x2 Metrics + 5 cols Posture Rings & Actions) */}
+      <Grid container spacing={2.5} alignItems="stretch">
+        <Grid size={{ xs: 12, lg: 7 }}>
           <Paper
             className="clm-bento-pop"
-            sx={{ p: 2.6, height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" }}
+            sx={{
+              p: 2.6,
+              height: "100%",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              background: isLight
+                ? "linear-gradient(135deg, #f8faff 0%, #ffffff 55%, #f3f8ff 100%)"
+                : "linear-gradient(135deg, #171d2e 0%, #141824 60%, #131c2b 100%)",
+            }}
+          >
+            <Box sx={{ mb: 2 }}>
+              <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.6 }}>
+                <Box
+                  className="clm-pulse-dot"
+                  sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: "#25b003" }}
+                />
+                <Typography variant="subtitle2" color="primary.main">
+                  Global Trust &amp; PKI Control Plane
+                </Typography>
+              </Stack>
+              <Typography variant="h5" sx={{ mb: 0.4 }}>
+                Multi-Cloud Certificate Posture &amp; Trust Telemetry
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Unified lifecycle governance across {applications.length} business service(s), {issuers.length} certificate authorities, and{" "}
+                {policies.filter((p) => p.enabled).length} enforced policies — zero private-key custody.
+              </Typography>
+            </Box>
+
+            <Grid container spacing={2}>
+              {heroMetrics.map((m, idx) => (
+                <Grid key={m.label} size={{ xs: 12, sm: 6 }}>
+                  <Paper
+                    className="clm-hover-card"
+                    onClick={() => onNavigateTab(m.tab)}
+                    sx={{
+                      p: 2.2,
+                      height: "100%",
+                      cursor: "pointer",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      bgcolor: "background.paper",
+                      animation: `bentoPopIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) ${idx * 0.05}s both`,
+                    }}
+                  >
+                    <Stack
+                      direction="row"
+                      justifyContent="space-between"
+                      alignItems="center"
+                      spacing={1}
+                      sx={{ mb: 1.5 }}
+                    >
+                      <Box
+                        sx={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: 2,
+                          bgcolor: m.well,
+                          color: m.color,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0,
+                        }}
+                      >
+                        {m.icon}
+                      </Box>
+                      <Chip
+                        size="small"
+                        label={m.pill}
+                        sx={{
+                          bgcolor: m.well,
+                          color: m.color,
+                          fontWeight: 700,
+                          whiteSpace: "nowrap",
+                        }}
+                      />
+                    </Stack>
+                    <Box>
+                      <Typography variant="h4" sx={{ fontVariantNumeric: "tabular-nums", mb: 0.3 }}>
+                        {m.value}
+                      </Typography>
+                      <Typography variant="body2" fontWeight={700} sx={{ mb: 0.2 }}>
+                        {m.label}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" display="block">
+                        {m.sub}
+                      </Typography>
+                    </Box>
+                  </Paper>
+                </Grid>
+              ))}
+            </Grid>
+          </Paper>
+        </Grid>
+
+        <Grid size={{ xs: 12, lg: 5 }}>
+          <Paper
+            className="clm-bento-pop"
+            sx={{
+              p: 2.6,
+              height: "100%",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+            }}
           >
             <Box>
               <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
                 <Box>
-                  <Typography variant="h6">Certificate Health Rings</Typography>
+                  <Typography variant="h6">Trust Posture &amp; Quick Operations</Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Real-time cryptographic, policy & SLA scores
+                    Real-time cryptographic hygiene, policy compliance &amp; renewal SLA
                   </Typography>
                 </Box>
                 <Chip size="small" label="Live" color="success" />
@@ -394,104 +345,119 @@ export const TabOverview: React.FC<Props> = ({
 
               <Box
                 sx={{
-                  p: 2,
+                  p: 2.2,
                   mb: 2.5,
-                  borderRadius: 4,
+                  borderRadius: 2,
                   bgcolor: "background.default",
+                  border: `1px solid ${theme.palette.divider}`,
                   display: "flex",
                   justifyContent: "space-around",
+                  alignItems: "center",
                 }}
               >
                 <RingGauge
                   value={data.average_security_score}
                   label="Security"
-                  color="#5d87ff"
-                  bgTrack={isLight ? "#ecf2ff" : "rgba(93,135,255,0.2)"}
+                  color="#3874ff"
+                  bgTrack={isLight ? "#eef4ff" : "rgba(56,116,255,0.2)"}
                 />
                 <RingGauge
                   value={data.compliance_score}
                   label="Compliance"
-                  color="#13deb9"
-                  bgTrack={isLight ? "#e6fffa" : "rgba(19,222,185,0.2)"}
+                  color="#25b003"
+                  bgTrack={isLight ? "#ebf9e6" : "rgba(37,176,3,0.2)"}
                 />
                 <RingGauge
                   value={data.renewal_success_rate}
                   label="Renewal SLA"
-                  color="#49beff"
-                  bgTrack={isLight ? "#e8f7ff" : "rgba(73,190,255,0.2)"}
+                  color="#0097eb"
+                  bgTrack={isLight ? "#e6f5fe" : "rgba(0,151,235,0.2)"}
                 />
               </Box>
             </Box>
 
             <Box>
-              <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.4 }}>
-                Cloud & Infrastructure Mix
+              <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.2 }}>
+                Quick Operations
               </Typography>
-              <Stack spacing={1.5}>
-                {data.provider_distribution.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary">
-                    No certificates in active scope.
-                  </Typography>
-                ) : (
-                  data.provider_distribution.map((p) => {
-                    const pct = Math.round((p.count / Math.max(data.total_certificates, 1)) * 100);
-                    return (
-                      <Box key={p.provider}>
-                        <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.4 }}>
-                          <Stack direction="row" spacing={1} alignItems="center">
-                            <Box
-                              sx={{
-                                width: 10,
-                                height: 10,
-                                borderRadius: "50%",
-                                bgcolor: providerColor(p.provider),
-                              }}
-                            />
-                            <Typography variant="body2" fontWeight={600}>
-                              {p.provider}
-                            </Typography>
-                          </Stack>
-                          <Typography variant="body2" color="text.secondary" fontWeight={600}>
-                            {p.count} ({pct}%)
-                          </Typography>
-                        </Stack>
-                        <LinearProgress
-                          variant="determinate"
-                          value={pct}
-                          sx={{
-                            height: 9,
-                            borderRadius: 9999,
-                            bgcolor: isLight ? "#f3efe7" : "rgba(255,255,255,0.08)",
-                            "& .MuiLinearProgress-bar": {
-                              bgcolor: providerColor(p.provider),
-                              borderRadius: 9999,
-                              transition: "transform 0.7s ease",
-                            },
-                          }}
-                        />
-                      </Box>
-                    );
-                  })
-                )}
-              </Stack>
+              <Grid container spacing={1.2}>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    color="secondary"
+                    startIcon={<CloudSyncIcon />}
+                    disabled={quickBusy !== null}
+                    onClick={() => runQuickAction("sync", () => clmApi.syncDiscovery({}))}
+                    sx={{ whiteSpace: "nowrap", py: 1 }}
+                  >
+                    {quickBusy === "sync" ? "Syncing..." : "Sync Discovery"}
+                  </Button>
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    startIcon={<SecurityIcon />}
+                    disabled={quickBusy !== null}
+                    onClick={() => runQuickAction("sec", () => clmApi.runSecurityAssess())}
+                    sx={{ whiteSpace: "nowrap", py: 1 }}
+                  >
+                    {quickBusy === "sec" ? "Assessing..." : "Security Scan"}
+                  </Button>
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    color="warning"
+                    startIcon={<NotificationsActiveIcon />}
+                    disabled={quickBusy !== null}
+                    onClick={() => runQuickAction("exp", () => clmApi.evaluateAlerts())}
+                    sx={{ whiteSpace: "nowrap", py: 1 }}
+                  >
+                    {quickBusy === "exp" ? "Evaluating..." : "Check Expiry"}
+                  </Button>
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <Button
+                    fullWidth
+                    variant="contained"
+                    endIcon={<ArrowForwardIcon />}
+                    onClick={() => onNavigateTab(10)}
+                    sx={{ whiteSpace: "nowrap", py: 1 }}
+                  >
+                    Automations
+                  </Button>
+                </Grid>
+              </Grid>
             </Box>
           </Paper>
         </Grid>
+      </Grid>
 
-        <Grid size={{ xs: 12, md: 7 }}>
+      {/* Row 2: Expiry Horizon Chart (7 cols) + Cloud & Infrastructure Mix (5 cols) */}
+      <Grid container spacing={2.5} alignItems="stretch">
+        <Grid size={{ xs: 12, lg: 7 }}>
           <Paper
             className="clm-bento-pop"
-            sx={{ p: 2.6, height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" }}
+            sx={{
+              p: 2.6,
+              height: "100%",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+            }}
           >
             <Box>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} sx={{ mb: 2 }}>
                 <Box>
                   <Typography variant="h6">Expiry Horizon Overview</Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Smooth validity distribution across all discovery channels
+                    Validity distribution across all discovery channels
                   </Typography>
                 </Box>
-                <Button size="small" onClick={() => onNavigateTab(2)} endIcon={<ArrowForwardIcon />}>
+                <Button size="small" onClick={() => onNavigateTab(2)} endIcon={<ArrowForwardIcon />} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
                   Open Schedule
                 </Button>
               </Stack>
@@ -500,12 +466,13 @@ export const TabOverview: React.FC<Props> = ({
                 sx={{
                   display: "flex",
                   alignItems: "flex-end",
-                  gap: 2,
+                  gap: { xs: 1, sm: 2 },
                   height: 220,
                   pt: 2,
-                  px: 1,
-                  borderRadius: 4,
+                  px: 1.5,
+                  borderRadius: 2,
                   bgcolor: "background.default",
+                  border: `1px solid ${theme.palette.divider}`,
                   pb: 1.5,
                 }}
               >
@@ -513,15 +480,16 @@ export const TabOverview: React.FC<Props> = ({
                   const heightPct = Math.max((b.count / maxBucket) * 145, 14);
                   const barColor =
                     b.bucket === "Expired" || b.bucket === "0-7d"
-                      ? "#fa896b"
+                      ? "#fa3b1d"
                       : b.bucket === "8-15d" || b.bucket === "16-30d"
-                      ? "#ffae1f"
+                      ? "#e5780b"
                       : b.bucket === "31-60d" || b.bucket === "61-90d"
-                      ? "#5d87ff"
-                      : "#13deb9";
+                      ? "#3874ff"
+                      : "#25b003";
                   return (
                     <Box
                       key={b.bucket}
+                      className="clm-bar-item"
                       sx={{
                         flex: 1,
                         display: "flex",
@@ -529,6 +497,7 @@ export const TabOverview: React.FC<Props> = ({
                         alignItems: "center",
                         justifyContent: "flex-end",
                         height: "100%",
+                        cursor: "pointer",
                       }}
                     >
                       <Typography
@@ -575,20 +544,104 @@ export const TabOverview: React.FC<Props> = ({
             </Box>
           </Paper>
         </Grid>
+
+        <Grid size={{ xs: 12, lg: 5 }}>
+          <Paper
+            className="clm-bento-pop"
+            sx={{
+              p: 2.6,
+              height: "100%",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+            }}
+          >
+            <Box>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} sx={{ mb: 2 }}>
+                <Box>
+                  <Typography variant="h6">Cloud & Infrastructure Mix</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Certificate distribution across cloud providers & hosts
+                  </Typography>
+                </Box>
+                <Button size="small" onClick={() => onNavigateTab(4)} endIcon={<ArrowForwardIcon />} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
+                  Discovery
+                </Button>
+              </Stack>
+
+              <Stack spacing={1.5}>
+                {data.provider_distribution.length === 0 ? (
+                  <Typography variant="body2" color="text.secondary">
+                    No certificates in active scope.
+                  </Typography>
+                ) : (
+                  data.provider_distribution.map((p) => {
+                    const pct = Math.round((p.count / Math.max(data.total_certificates, 1)) * 100);
+                    return (
+                      <Box
+                        key={p.provider}
+                        className="clm-hover-item"
+                        sx={{
+                          p: 1.2,
+                          borderRadius: 2,
+                          bgcolor: "background.default",
+                          border: `1px solid ${theme.palette.divider}`,
+                        }}
+                      >
+                        <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.6 }}>
+                          <Stack direction="row" spacing={1} alignItems="center">
+                            <Box
+                              sx={{
+                                width: 10,
+                                height: 10,
+                                borderRadius: "50%",
+                                bgcolor: providerColor(p.provider),
+                              }}
+                            />
+                            <Typography variant="body2" fontWeight={600}>
+                              {p.provider}
+                            </Typography>
+                          </Stack>
+                          <Typography variant="body2" color="text.secondary" fontWeight={700}>
+                            {p.count} ({pct}%)
+                          </Typography>
+                        </Stack>
+                        <LinearProgress
+                          variant="determinate"
+                          value={pct}
+                          sx={{
+                            height: 8,
+                            borderRadius: 9999,
+                            bgcolor: isLight ? "#e3e6ed" : "rgba(255,255,255,0.08)",
+                            "& .MuiLinearProgress-bar": {
+                              bgcolor: providerColor(p.provider),
+                              borderRadius: 9999,
+                              transition: "transform 0.7s ease",
+                            },
+                          }}
+                        />
+                      </Box>
+                    );
+                  })
+                )}
+              </Stack>
+            </Box>
+          </Paper>
+        </Grid>
       </Grid>
 
       {/* Row 3: Expiring Soon Spotlight Table + Cryptographic Hygiene */}
-      <Grid container spacing={2.5}>
+      <Grid container spacing={2.5} alignItems="stretch">
         <Grid size={{ xs: 12, lg: 7 }}>
           <Paper className="clm-bento-pop" sx={{ p: 2.6, height: "100%" }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.8 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} sx={{ mb: 1.8 }}>
               <Box>
                 <Typography variant="h6">Upcoming Expirations Spotlight</Typography>
                 <Typography variant="caption" color="text.secondary">
-                  Nearest certificates requiring attention across clouds and hosts (click to inspect)
+                  Nearest certificates requiring attention across clouds and hosts
                 </Typography>
               </Box>
-              <Button size="small" onClick={() => onNavigateTab(1)} endIcon={<ArrowForwardIcon />}>
+              <Button size="small" onClick={() => onNavigateTab(1)} endIcon={<ArrowForwardIcon />} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
                 Full Inventory
               </Button>
             </Stack>
@@ -598,98 +651,102 @@ export const TabOverview: React.FC<Props> = ({
                 No certificates in active scope.
               </Typography>
             ) : (
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Domain / Name</TableCell>
-                    <TableCell>Provider</TableCell>
-                    <TableCell>Env</TableCell>
-                    <TableCell>Validity</TableCell>
-                    <TableCell>Auto-Renew</TableCell>
-                    <TableCell>Risk</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {upcomingCerts.map((c) => (
-                    <TableRow
-                      key={c.id}
-                      hover
-                      onClick={() => onSelectCert(c.id)}
-                      sx={{ cursor: "pointer" }}
-                    >
-                      <TableCell>
-                        <Typography variant="body2" fontWeight={700} color="primary.main">
-                          {c.common_name}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {c.ca_name}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Chip
-                          size="small"
-                          label={c.cloud_provider}
-                          sx={{ bgcolor: providerColor(c.cloud_provider), color: "#fff" }}
-                        />
-                      </TableCell>
-                      <TableCell>{c.environment}</TableCell>
-                      <TableCell>
-                        <Typography
-                          variant="body2"
-                          fontWeight={700}
-                          sx={{
-                            color:
-                              c.days_remaining <= 7
-                                ? "error.main"
-                                : c.days_remaining <= 30
+              <TableContainer sx={{ overflowX: "auto" }}>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Domain / Name</TableCell>
+                      <TableCell>Provider</TableCell>
+                      <TableCell>Env</TableCell>
+                      <TableCell>Validity</TableCell>
+                      <TableCell>Auto-Renew</TableCell>
+                      <TableCell>Risk</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {upcomingCerts.map((c) => (
+                      <TableRow
+                        key={c.id}
+                        hover
+                        onClick={() => onSelectCert(c.id)}
+                        sx={{ cursor: "pointer" }}
+                      >
+                        <TableCell>
+                          <Typography variant="body2" fontWeight={700} color="primary.main">
+                            {c.common_name}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {c.ca_name}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            size="small"
+                            label={c.cloud_provider}
+                            sx={{ bgcolor: providerColor(c.cloud_provider), color: "#fff" }}
+                          />
+                        </TableCell>
+                        <TableCell>{c.environment}</TableCell>
+                        <TableCell sx={{ whiteSpace: "nowrap" }}>
+                          <Typography
+                            variant="body2"
+                            fontWeight={700}
+                            sx={{
+                              color:
+                                c.days_remaining <= 7
+                                  ? "error.main"
+                                  : c.days_remaining <= 30
                                   ? "warning.main"
                                   : "success.main",
-                          }}
-                        >
-                          {c.days_remaining <= 0 ? `Expired (${Math.abs(c.days_remaining)}d)` : `${c.days_remaining}d left`}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Chip
-                          size="small"
-                          label={c.auto_renewal_enabled ? "Auto" : "Manual"}
-                          color={c.auto_renewal_enabled ? "success" : "default"}
-                          variant="outlined"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Chip size="small" label={c.risk_level} color={severityColor(c.risk_level)} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                            }}
+                          >
+                            {c.days_remaining <= 0
+                              ? `Expired (${Math.abs(c.days_remaining)}d)`
+                              : `${c.days_remaining}d left`}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            size="small"
+                            label={c.auto_renewal_enabled ? "Auto" : "Manual"}
+                            color={c.auto_renewal_enabled ? "success" : "default"}
+                            variant="outlined"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Chip size="small" label={c.risk_level} color={severityColor(c.risk_level)} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
             )}
           </Paper>
         </Grid>
 
         <Grid size={{ xs: 12, lg: 5 }}>
           <Paper className="clm-bento-pop" sx={{ p: 2.6, height: "100%" }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} sx={{ mb: 2 }}>
               <Stack direction="row" spacing={1} alignItems="center">
                 <KeyIcon color="secondary" />
                 <Box>
                   <Typography variant="h6">Cryptographic & Key Hygiene</Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Algorithm mix, vault isolation & CT transparency coverage
+                    Algorithm mix, vault isolation & CT coverage
                   </Typography>
                 </Box>
               </Stack>
-              <Button size="small" onClick={() => onNavigateTab(3)} endIcon={<ArrowForwardIcon />}>
+              <Button size="small" onClick={() => onNavigateTab(3)} endIcon={<ArrowForwardIcon />} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
                 Findings ({findings.length})
               </Button>
             </Stack>
 
-            <Stack spacing={1.8}>
-              <Box sx={{ p: 1.8, borderRadius: 3.5, bgcolor: "background.default" }}>
+            <Stack spacing={1.6}>
+              <Box className="clm-hover-item" sx={{ p: 1.6, borderRadius: 2, bgcolor: "background.default", border: `1px solid ${theme.palette.divider}` }}>
                 <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.6 }}>
                   <Typography variant="body2" fontWeight={600}>
-                    Strong RSA (&ge;2048-bit) & ECDSA Adoption
+                    Strong RSA (&ge;2048) & ECDSA
                   </Typography>
                   <Typography variant="body2" fontWeight={700} color="secondary.main">
                     {cryptoBreakdown.rsaStrong + cryptoBreakdown.ecdsa} / {cryptoBreakdown.total}
@@ -702,11 +759,11 @@ export const TabOverview: React.FC<Props> = ({
                   sx={{ height: 8, borderRadius: 9999 }}
                 />
                 <Typography variant="caption" color="text.secondary" sx={{ mt: 0.6, display: "block" }}>
-                  ECDSA: {cryptoBreakdown.ecdsa} · RSA &ge;2048: {cryptoBreakdown.rsaStrong} · Weak/Deprecated: {cryptoBreakdown.weak}
+                  ECDSA: {cryptoBreakdown.ecdsa} · RSA &ge;2048: {cryptoBreakdown.rsaStrong} · Weak: {cryptoBreakdown.weak}
                 </Typography>
               </Box>
 
-              <Box sx={{ p: 1.8, borderRadius: 3.5, bgcolor: "background.default" }}>
+              <Box className="clm-hover-item" sx={{ p: 1.6, borderRadius: 2, bgcolor: "background.default", border: `1px solid ${theme.palette.divider}` }}>
                 <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.6 }}>
                   <Typography variant="body2" fontWeight={600}>
                     Vault / HSM Key Protection
@@ -723,7 +780,7 @@ export const TabOverview: React.FC<Props> = ({
                 />
               </Box>
 
-              <Box sx={{ p: 1.8, borderRadius: 3.5, bgcolor: "background.default" }}>
+              <Box className="clm-hover-item" sx={{ p: 1.6, borderRadius: 2, bgcolor: "background.default", border: `1px solid ${theme.palette.divider}` }}>
                 <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.6 }}>
                   <Typography variant="body2" fontWeight={600}>
                     Auto-Renewal & CT Log Coverage
@@ -749,8 +806,7 @@ export const TabOverview: React.FC<Props> = ({
                     cursor: "pointer",
                     bgcolor: "background.default",
                     boxShadow: "none",
-                    borderRadius: 3,
-                    "&:hover": { borderColor: "primary.main" },
+                    borderRadius: 2,
                   }}
                 >
                   <Stack direction="row" spacing={1} alignItems="center">
@@ -767,10 +823,10 @@ export const TabOverview: React.FC<Props> = ({
       </Grid>
 
       {/* Row 4: Application Blast-Radius Summary + CA & Governance Snapshot */}
-      <Grid container spacing={2.5}>
+      <Grid container spacing={2.5} alignItems="stretch">
         <Grid size={{ xs: 12, lg: 6 }}>
           <Paper className="clm-bento-pop" sx={{ p: 2.6, height: "100%" }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} sx={{ mb: 2 }}>
               <Stack direction="row" spacing={1} alignItems="center">
                 <HubIcon color="primary" />
                 <Box>
@@ -780,7 +836,7 @@ export const TabOverview: React.FC<Props> = ({
                   </Typography>
                 </Box>
               </Stack>
-              <Button size="small" onClick={() => onNavigateTab(5)} endIcon={<ArrowForwardIcon />}>
+              <Button size="small" onClick={() => onNavigateTab(5)} endIcon={<ArrowForwardIcon />} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
                 Topology
               </Button>
             </Stack>
@@ -794,25 +850,24 @@ export const TabOverview: React.FC<Props> = ({
                 {applications.slice(0, 4).map((app) => (
                   <Box
                     key={app.id}
+                    className="clm-hover-item"
                     onClick={() => onNavigateTab(5)}
                     sx={{
                       p: 1.5,
-                      borderRadius: 3.5,
+                      borderRadius: 2,
                       bgcolor: "background.default",
                       border: `1px solid ${theme.palette.divider}`,
                       cursor: "pointer",
-                      transition: "transform 0.16s ease, border-color 0.16s ease",
-                      "&:hover": { borderColor: "primary.main", transform: "translateX(4px)" },
                     }}
                   >
-                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.4 }}>
-                      <Stack direction="row" spacing={1} alignItems="center">
+                    <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mb: 0.4 }}>
+                      <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
                         <Chip size="small" label={app.criticality} color={app.criticality === "Tier-1" ? "error" : "default"} />
-                        <Typography variant="body2" fontWeight={700}>
+                        <Typography variant="body2" fontWeight={700} noWrap>
                           {app.name}
                         </Typography>
                       </Stack>
-                      <Chip size="small" label={`Risk: ${app.highest_risk}`} color={severityColor(app.highest_risk)} />
+                      <Chip size="small" label={`Risk: ${app.highest_risk}`} color={severityColor(app.highest_risk)} sx={{ flexShrink: 0 }} />
                     </Stack>
                     <Typography variant="caption" color="text.secondary" display="block">
                       {app.environment} · {app.certificates_count} cert(s) · {app.dependent_endpoints_count} dependent endpoints · {app.expiring_soon_count} expiring ≤30d
@@ -826,7 +881,7 @@ export const TabOverview: React.FC<Props> = ({
 
         <Grid size={{ xs: 12, lg: 6 }}>
           <Paper className="clm-bento-pop" sx={{ p: 2.6, height: "100%" }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} sx={{ mb: 2 }}>
               <Stack direction="row" spacing={1} alignItems="center">
                 <AccountBalanceIcon color="success" />
                 <Box>
@@ -836,7 +891,7 @@ export const TabOverview: React.FC<Props> = ({
                   </Typography>
                 </Box>
               </Stack>
-              <Button size="small" onClick={() => onNavigateTab(8)} endIcon={<ArrowForwardIcon />}>
+              <Button size="small" onClick={() => onNavigateTab(8)} endIcon={<ArrowForwardIcon />} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
                 Policies
               </Button>
             </Stack>
@@ -845,17 +900,18 @@ export const TabOverview: React.FC<Props> = ({
               {issuers.slice(0, 4).map((iss) => (
                 <Grid key={iss.id} size={{ xs: 12, sm: 6 }}>
                   <Box
+                    className="clm-hover-item"
                     onClick={() => onNavigateTab(7)}
                     sx={{
                       p: 1.4,
-                      borderRadius: 3,
+                      height: "100%",
+                      borderRadius: 2,
                       bgcolor: "background.default",
                       border: `1px solid ${theme.palette.divider}`,
                       cursor: "pointer",
-                      "&:hover": { borderColor: "primary.main" },
                     }}
                   >
-                    <Stack direction="row" justifyContent="space-between" alignItems="center">
+                    <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
                       <Typography variant="body2" fontWeight={700} noWrap>
                         {iss.name}
                       </Typography>
@@ -863,6 +919,7 @@ export const TabOverview: React.FC<Props> = ({
                         size="small"
                         label={`${iss.active_cert_count} certs`}
                         color={iss.is_approved ? "success" : "error"}
+                        sx={{ flexShrink: 0 }}
                       />
                     </Stack>
                     <Typography variant="caption" color="text.secondary">
@@ -904,20 +961,20 @@ export const TabOverview: React.FC<Props> = ({
       </Grid>
 
       {/* Row 5: Priority Care Queue + Recent Automation & Scans Timeline */}
-      <Grid container spacing={2.5}>
+      <Grid container spacing={2.5} alignItems="stretch">
         <Grid size={{ xs: 12, lg: 7 }}>
-          <Paper className="clm-bento-pop" sx={{ p: 2.6 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+          <Paper className="clm-bento-pop" sx={{ p: 2.6, height: "100%" }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} sx={{ mb: 2 }}>
               <Stack direction="row" spacing={1} alignItems="center">
                 <CalendarMonthIcon color="primary" />
                 <Box>
-                  <Typography variant="h6">Priority Certificate Care Queue</Typography>
+                  <Typography variant="h6">Critical Incident &amp; Escalation Queue</Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Certificates needing immediate renewal or validation attention
+                    Certificates requiring immediate renewal, remediation, or chain validation
                   </Typography>
                 </Box>
               </Stack>
-              <Button size="small" onClick={() => onNavigateTab(2)} endIcon={<ArrowForwardIcon />}>
+              <Button size="small" onClick={() => onNavigateTab(2)} endIcon={<ArrowForwardIcon />} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
                 All Alerts
               </Button>
             </Stack>
@@ -936,26 +993,22 @@ export const TabOverview: React.FC<Props> = ({
                       cursor: "pointer",
                       bgcolor: "background.default",
                       boxShadow: "none",
-                      borderRadius: 3.5,
-                      "&:hover": {
-                        borderColor: "primary.main",
-                        transform: "translateX(5px)",
-                      },
+                      borderRadius: 2,
                     }}
                   >
                     <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
-                      <Box>
+                      <Box sx={{ minWidth: 0 }}>
                         <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.4 }}>
                           <Chip size="small" label={a.severity} color={severityColor(a.severity)} />
-                          <Typography variant="body2" fontWeight={700}>
+                          <Typography variant="body2" fontWeight={700} noWrap>
                             {a.title}
                           </Typography>
                         </Stack>
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography variant="caption" color="text.secondary" display="block">
                           {a.recommended_action} · {a.channels_notified.join(", ")}
                         </Typography>
                       </Box>
-                      <Chip size="small" label={a.cloud_provider || "Cloud"} variant="outlined" />
+                      <Chip size="small" label={a.cloud_provider || "Cloud"} variant="outlined" sx={{ flexShrink: 0 }} />
                     </Stack>
                   </Paper>
                 ))
@@ -965,40 +1018,40 @@ export const TabOverview: React.FC<Props> = ({
         </Grid>
 
         <Grid size={{ xs: 12, lg: 5 }}>
-          <Paper className="clm-bento-pop" sx={{ p: 2.6 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+          <Paper className="clm-bento-pop" sx={{ p: 2.6, height: "100%" }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} sx={{ mb: 2 }}>
               <Box>
                 <Typography variant="h6">Recent Automation & Scans</Typography>
                 <Typography variant="caption" color="text.secondary">
                   Latest renewal approvals and discovery sweeps
                 </Typography>
               </Box>
-              <Button size="small" onClick={() => onNavigateTab(4)} endIcon={<ArrowForwardIcon />}>
+              <Button size="small" onClick={() => onNavigateTab(4)} endIcon={<ArrowForwardIcon />} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
                 Discovery
               </Button>
             </Stack>
             <Stack spacing={1.5} sx={{ pl: 1.6, borderLeft: `2px solid ${theme.palette.divider}` }}>
               {data.recent_renewals.slice(0, 3).map((r) => (
-                <Box key={r.id} sx={{ position: "relative", pl: 1.5 }}>
+                <Box key={r.id} className="clm-hover-item" sx={{ position: "relative", pl: 1.5, py: 0.5, borderRadius: 2 }}>
                   <Box
                     sx={{
                       position: "absolute",
                       left: -22,
-                      top: 6,
+                      top: 10,
                       width: 11,
                       height: 11,
                       borderRadius: "50%",
                       bgcolor:
                         r.stage === "completed"
-                          ? "#10b981"
+                          ? "#25b003"
                           : r.stage === "failed"
-                            ? "#ef4444"
-                            : "#f59e0b",
+                          ? "#fa3b1d"
+                          : "#e5780b",
                       border: `2px solid ${theme.palette.background.paper}`,
                     }}
                   />
-                  <Stack direction="row" justifyContent="space-between" alignItems="center">
-                    <Typography variant="body2" fontWeight={700}>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                    <Typography variant="body2" fontWeight={700} noWrap>
                       {r.workflow_uid} · {r.common_name}
                     </Typography>
                     <Chip
@@ -1008,9 +1061,10 @@ export const TabOverview: React.FC<Props> = ({
                         r.stage === "completed"
                           ? "success"
                           : r.stage === "failed"
-                            ? "error"
-                            : "warning"
+                          ? "error"
+                          : "warning"
                       }
+                      sx={{ flexShrink: 0 }}
                     />
                   </Stack>
                   <Typography variant="caption" color="text.secondary">
@@ -1019,16 +1073,16 @@ export const TabOverview: React.FC<Props> = ({
                 </Box>
               ))}
               {data.recent_scans.slice(0, 2).map((s) => (
-                <Box key={s.id} sx={{ position: "relative", pl: 1.5 }}>
+                <Box key={s.id} className="clm-hover-item" sx={{ position: "relative", pl: 1.5, py: 0.5, borderRadius: 2 }}>
                   <Box
                     sx={{
                       position: "absolute",
                       left: -22,
-                      top: 6,
+                      top: 10,
                       width: 11,
                       height: 11,
                       borderRadius: "50%",
-                      bgcolor: "#6d5dfc",
+                      bgcolor: "#3874ff",
                       border: `2px solid ${theme.palette.background.paper}`,
                     }}
                   />

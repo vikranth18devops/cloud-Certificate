@@ -43,7 +43,12 @@ export const TabCompliance: React.FC<Props> = ({ policies, onRefresh }) => {
   return (
     <Stack spacing={3}>
       <Paper sx={{ p: 2.5 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center">
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          justifyContent="space-between"
+          alignItems={{ xs: "flex-start", sm: "center" }}
+          spacing={2}
+        >
           <Stack direction="row" spacing={1.5} alignItems="center">
             <GavelIcon color="primary" />
             <Box>
@@ -53,7 +58,7 @@ export const TabCompliance: React.FC<Props> = ({ policies, onRefresh }) => {
               </Typography>
             </Box>
           </Stack>
-          <Box sx={{ textAlign: "right" }}>
+          <Box sx={{ textAlign: { xs: "left", sm: "right" }, flexShrink: 0 }}>
             <Typography variant="subtitle2" color="text.secondary">
               Overall Compliance
             </Typography>
@@ -64,7 +69,7 @@ export const TabCompliance: React.FC<Props> = ({ policies, onRefresh }) => {
         </Stack>
       </Paper>
 
-      <TableContainer component={Paper}>
+      <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
         <Table size="small">
           <TableHead>
             <TableRow>

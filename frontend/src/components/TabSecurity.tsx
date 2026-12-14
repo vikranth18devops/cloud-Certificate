@@ -3,7 +3,6 @@ import {
   Box,
   Button,
   Chip,
-  Grid2 as Grid,
   MenuItem,
   Paper,
   Stack,
@@ -76,7 +75,7 @@ export const TabSecurity: React.FC<Props> = ({ findings, onSelectCert, onRefresh
   return (
     <Stack spacing={3}>
       <Paper sx={{ p: 2.5 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+        <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ xs: "flex-start", sm: "center" }} spacing={1.5} sx={{ mb: 2 }}>
           <Box>
             <Typography variant="h6">13-Point Cryptographic & Security Assessment Engine</Typography>
             <Typography variant="body2" color="text.secondary">
@@ -88,46 +87,59 @@ export const TabSecurity: React.FC<Props> = ({ findings, onSelectCert, onRefresh
             startIcon={<SecurityIcon />}
             onClick={handleRunScan}
             disabled={running}
+            sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
           >
             {running ? "Scanning..." : "Run Full Security Assessment"}
           </Button>
         </Stack>
 
-        <Grid container spacing={1.2}>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(175px, 1fr))",
+            gap: 1.25,
+          }}
+        >
           {ALL_13_CHECKS.map((chk) => {
             const count = countsByCategory[chk] || 0;
             const active = catFilter === chk;
             return (
-              <Grid key={chk} size={{ xs: 6, sm: 4, md: 3, lg: 2 }}>
-                <Paper
-                  onClick={() => setCatFilter(active ? "All" : chk)}
-                  sx={{
-                    p: 1.4,
-                    cursor: "pointer",
-                    borderColor: active ? "primary.main" : count > 0 ? "rgba(245,158,11,0.35)" : "rgba(34,197,94,0.25)",
-                    bgcolor: active ? "action.selected" : "background.default",
-                  }}
+              <Paper
+                key={chk}
+                className="clm-hover-card"
+                onClick={() => setCatFilter(active ? "All" : chk)}
+                sx={{
+                  p: 1.5,
+                  cursor: "pointer",
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  borderColor: active ? "primary.main" : count > 0 ? "warning.main" : "success.main",
+                  borderWidth: 1,
+                  borderStyle: "solid",
+                  bgcolor: active ? "action.selected" : "background.default",
+                }}
+              >
+                <Typography variant="caption" color="text.secondary" display="block" sx={{ fontWeight: 600 }}>
+                  {chk}
+                </Typography>
+                <Typography
+                  variant="h6"
+                  sx={{ color: count > 0 ? "warning.main" : "success.main", fontWeight: 700, mt: 0.5 }}
                 >
-                  <Typography variant="caption" color="text.secondary" display="block" noWrap>
-                    {chk}
-                  </Typography>
-                  <Typography
-                    variant="h6"
-                    sx={{ color: count > 0 ? "warning.main" : "success.main" }}
-                  >
-                    {count}
-                  </Typography>
-                </Paper>
-              </Grid>
+                  {count}
+                </Typography>
+              </Paper>
             );
           })}
-        </Grid>
+        </Box>
       </Paper>
 
       <Paper sx={{ p: 2 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2}>
+        <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ xs: "flex-start", sm: "center" }} spacing={2}>
           <Typography variant="h6">Open Security Findings ({filtered.length})</Typography>
-          <Stack direction="row" spacing={1.5}>
+          <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
             <TextField
               select
               size="small"
@@ -157,7 +169,7 @@ export const TabSecurity: React.FC<Props> = ({ findings, onSelectCert, onRefresh
         </Stack>
       </Paper>
 
-      <TableContainer component={Paper}>
+      <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
         <Table size="small">
           <TableHead>
             <TableRow>

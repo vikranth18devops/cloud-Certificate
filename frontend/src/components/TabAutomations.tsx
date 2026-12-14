@@ -149,7 +149,7 @@ export const TabAutomations: React.FC<Props> = ({
       )}
 
       {/* 8 Automation Capability Cards */}
-      <Grid container spacing={2}>
+      <Grid container spacing={2} alignItems="stretch">
         {rules.map((rule, idx) => (
           <Grid key={rule.id} size={{ xs: 12, sm: 6, lg: 3 }}>
             <Paper
@@ -195,7 +195,7 @@ export const TabAutomations: React.FC<Props> = ({
                     Last: {rule.last_summary}
                   </Typography>
                 )}
-                <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
                   <Chip size="small" label={`${rule.schedule_cron} · ${rule.total_runs} runs`} />
                   <Button
                     size="small"
@@ -203,6 +203,7 @@ export const TabAutomations: React.FC<Props> = ({
                     startIcon={<PlayArrowIcon />}
                     disabled={busyKey !== null || !rule.enabled}
                     onClick={() => handleRunRule(rule)}
+                    sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
                   >
                     {busyKey === rule.rule_code ? "Running..." : "Run"}
                   </Button>

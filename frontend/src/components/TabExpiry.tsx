@@ -3,7 +3,6 @@ import {
   Box,
   Button,
   Chip,
-  Grid2 as Grid,
   MenuItem,
   Paper,
   Stack,
@@ -67,7 +66,13 @@ export const TabExpiry: React.FC<Props> = ({
   return (
     <Stack spacing={3}>
       <Paper sx={{ p: 2.5 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          justifyContent="space-between"
+          alignItems={{ xs: "stretch", sm: "center" }}
+          spacing={2}
+          sx={{ mb: 2 }}
+        >
           <Box>
             <Typography variant="h6">Configurable Expiry Escalation Policy Matrix</Typography>
             <Typography variant="body2" color="text.secondary">
@@ -78,35 +83,87 @@ export const TabExpiry: React.FC<Props> = ({
             variant="outlined"
             startIcon={<NotificationsActiveIcon />}
             onClick={handleEvaluate}
+            sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
           >
             Re-Evaluate Expiry & Health Rules
           </Button>
         </Stack>
 
-        <Grid container spacing={1.5}>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "1fr",
+              sm: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(3, minmax(0, 1fr))",
+              lg: "repeat(4, minmax(0, 1fr))",
+              xl: "repeat(7, minmax(0, 1fr))",
+            },
+            gap: 1.5,
+          }}
+        >
           {thresholds.map((t) => (
-            <Grid key={t.days} size={{ xs: 12, sm: 6, md: 3, lg: 12 / 7 }}>
-              <Paper sx={{ p: 1.5, bgcolor: "background.default" }}>
-                <Chip size="small" label={t.severity} color={severityColor(t.severity)} sx={{ mb: 0.8 }} />
-                <Typography variant="h6">
+            <Paper
+              key={t.days}
+              className="clm-hover-card"
+              sx={{
+                p: 1.6,
+                height: "100%",
+                minWidth: 0,
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                gap: 1,
+                bgcolor: "background.default",
+              }}
+            >
+              <Box sx={{ minWidth: 0 }}>
+                <Chip
+                  size="small"
+                  label={t.severity}
+                  color={severityColor(t.severity)}
+                  sx={{ height: 20, fontSize: "0.68rem", mb: 0.9 }}
+                />
+                <Typography variant="subtitle1" fontWeight={800} sx={{ lineHeight: 1.2, mb: 0.4 }}>
                   {t.days === 0 ? "Expired" : `${t.days} Days`}
                 </Typography>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.5 }}>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  display="block"
+                  sx={{ lineHeight: 1.35 }}
+                >
                   {t.action}
                 </Typography>
-                <Typography variant="caption" color="primary">
-                  {t.channels.join(" · ")}
-                </Typography>
-              </Paper>
-            </Grid>
+              </Box>
+              <Typography
+                variant="caption"
+                color="primary"
+                fontWeight={600}
+                sx={{
+                  fontSize: "0.7rem",
+                  lineHeight: 1.35,
+                  borderTop: 1,
+                  borderColor: "divider",
+                  pt: 0.8,
+                }}
+              >
+                {t.channels.join(" · ")}
+              </Typography>
+            </Paper>
           ))}
-        </Grid>
+        </Box>
       </Paper>
 
       <Paper sx={{ p: 2 }}>
-        <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between">
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          spacing={2}
+          alignItems={{ xs: "stretch", sm: "center" }}
+          justifyContent="space-between"
+        >
           <Typography variant="h6">Active Expiry & Operational Alerts ({filtered.length})</Typography>
-          <Stack direction="row" spacing={1.5}>
+          <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
             <TextField
               select
               size="small"
@@ -135,79 +192,211 @@ export const TabExpiry: React.FC<Props> = ({
         </Stack>
       </Paper>
 
-      <TableContainer component={Paper}>
-        <Table size="small">
+      {/* Desktop Fit-to-Width Table (No Horizontal Scroll) */}
+      <TableContainer
+        component={Paper}
+        sx={{ display: { xs: "none", md: "block" }, overflowX: "hidden" }}
+      >
+        <Table size="small" sx={{ width: "100%", tableLayout: "fixed" }}>
           <TableHead>
             <TableRow>
-              <TableCell>Severity</TableCell>
-              <TableCell>Certificate</TableCell>
-              <TableCell>Alert & Reason</TableCell>
-              <TableCell>Recommended Action</TableCell>
-              <TableCell>Channels</TableCell>
-              <TableCell>Status</TableCell>
-              <TableCell align="right">Actions</TableCell>
+              <TableCell sx={{ width: 122 }}>Severity & Status</TableCell>
+              <TableCell sx={{ width: "22%" }}>Certificate</TableCell>
+              <TableCell sx={{ width: "42%" }}>Alert & Recommended Action</TableCell>
+              <TableCell sx={{ width: 118 }}>Channels</TableCell>
+              <TableCell align="right" sx={{ width: 148 }}>
+                Actions
+              </TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {filtered.map((a) => (
-              <TableRow key={a.id} hover>
-                <TableCell>
-                  <Chip size="small" label={a.severity} color={severityColor(a.severity)} />
-                </TableCell>
-                <TableCell
-                  sx={{ cursor: "pointer" }}
-                  onClick={() => onSelectCert(a.certificate_id)}
-                >
-                  <Typography variant="body2" fontWeight={600} color="primary">
-                    {a.common_name}
+            {filtered.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    No expiry alerts match the selected filters.
                   </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {a.cloud_provider} · {a.days_remaining !== null && a.days_remaining !== undefined ? `${a.days_remaining}d left` : ""}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  <Typography variant="body2" fontWeight={600}>{a.title}</Typography>
-                  <Typography variant="caption" color="text.secondary">{a.message}</Typography>
-                </TableCell>
-                <TableCell>
-                  <Typography variant="body2">{a.recommended_action}</Typography>
-                </TableCell>
-                <TableCell>
-                  <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-                    {a.channels_notified.map((ch) => (
-                      <Chip key={ch} size="small" label={ch} variant="outlined" />
-                    ))}
-                  </Stack>
-                </TableCell>
-                <TableCell>
-                  <Chip
-                    size="small"
-                    label={a.status}
-                    color={a.status === "open" ? "warning" : a.status === "resolved" ? "success" : "info"}
-                  />
-                </TableCell>
-                <TableCell align="right">
-                  <Stack direction="row" spacing={1} justifyContent="flex-end">
-                    {a.status === "open" && (
-                      <Button size="small" startIcon={<CheckIcon />} onClick={() => handleAck(a.id)}>
-                        Ack
-                      </Button>
-                    )}
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      startIcon={<AutorenewIcon />}
-                      onClick={() => handleQuickRenew(a.certificate_id)}
-                    >
-                      Renew
-                    </Button>
-                  </Stack>
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              filtered.map((a) => (
+                <TableRow
+                  key={a.id}
+                  hover
+                  sx={{ "& td": { verticalAlign: "top", py: 1.4 } }}
+                >
+                  <TableCell>
+                    <Stack spacing={0.6} alignItems="flex-start">
+                      <Chip
+                        size="small"
+                        label={a.severity}
+                        color={severityColor(a.severity)}
+                        sx={{ height: 21, fontSize: "0.7rem" }}
+                      />
+                      <Chip
+                        size="small"
+                        variant="outlined"
+                        label={a.status}
+                        color={
+                          a.status === "open"
+                            ? "warning"
+                            : a.status === "resolved"
+                            ? "success"
+                            : "info"
+                        }
+                        sx={{ height: 20, fontSize: "0.68rem" }}
+                      />
+                    </Stack>
+                  </TableCell>
+
+                  <TableCell
+                    sx={{ cursor: "pointer", overflowWrap: "anywhere" }}
+                    onClick={() => onSelectCert(a.certificate_id)}
+                  >
+                    <Typography variant="body2" fontWeight={700} color="primary" sx={{ lineHeight: 1.3 }}>
+                      {a.common_name}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.3 }}>
+                      {a.cloud_provider}
+                      {a.days_remaining !== null && a.days_remaining !== undefined
+                        ? ` · ${a.days_remaining <= 0 ? "Expired" : `${a.days_remaining}d left`}`
+                        : ""}
+                    </Typography>
+                  </TableCell>
+
+                  <TableCell sx={{ overflowWrap: "break-word" }}>
+                    <Typography variant="body2" fontWeight={700} sx={{ lineHeight: 1.3 }}>
+                      {a.title}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      display="block"
+                      sx={{ mt: 0.25, lineHeight: 1.35 }}
+                    >
+                      {a.message}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      color="primary.main"
+                      display="block"
+                      sx={{ mt: 0.45, fontWeight: 600, lineHeight: 1.35 }}
+                    >
+                      Action: {a.recommended_action}
+                    </Typography>
+                  </TableCell>
+
+                  <TableCell>
+                    <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                      {a.channels_notified.map((ch) => (
+                        <Chip
+                          key={ch}
+                          size="small"
+                          label={ch}
+                          variant="outlined"
+                          sx={{ height: 20, fontSize: "0.68rem" }}
+                        />
+                      ))}
+                    </Stack>
+                  </TableCell>
+
+                  <TableCell align="right">
+                    <Stack direction="row" spacing={0.75} justifyContent="flex-end" alignItems="center">
+                      {a.status === "open" && (
+                        <Button
+                          size="small"
+                          startIcon={<CheckIcon sx={{ fontSize: 15 }} />}
+                          onClick={() => handleAck(a.id)}
+                          sx={{ px: 1, minWidth: 0, whiteSpace: "nowrap", flexShrink: 0 }}
+                        >
+                          Ack
+                        </Button>
+                      )}
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        startIcon={<AutorenewIcon sx={{ fontSize: 15 }} />}
+                        onClick={() => handleQuickRenew(a.certificate_id)}
+                        sx={{ px: 1.1, minWidth: 0, whiteSpace: "nowrap", flexShrink: 0 }}
+                      >
+                        Renew
+                      </Button>
+                    </Stack>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </TableContainer>
+
+      {/* Mobile / Narrow Viewport Card List (Zero Horizontal Scroll) */}
+      <Stack spacing={1.5} sx={{ display: { xs: "flex", md: "none" } }}>
+        {filtered.length === 0 ? (
+          <Paper sx={{ p: 3, textAlign: "center" }}>
+            <Typography variant="body2" color="text.secondary">
+              No expiry alerts match the selected filters.
+            </Typography>
+          </Paper>
+        ) : (
+          filtered.map((a) => (
+            <Paper key={a.id} className="clm-hover-card" sx={{ p: 2 }}>
+              <Stack spacing={1}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap gap={0.8}>
+                  <Stack direction="row" spacing={0.8} alignItems="center">
+                    <Chip size="small" label={a.severity} color={severityColor(a.severity)} />
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      label={a.status}
+                      color={a.status === "open" ? "warning" : a.status === "resolved" ? "success" : "info"}
+                    />
+                  </Stack>
+                  <Typography variant="caption" color="text.secondary">
+                    {a.cloud_provider}
+                    {a.days_remaining !== null && a.days_remaining !== undefined
+                      ? ` · ${a.days_remaining <= 0 ? "Expired" : `${a.days_remaining}d left`}`
+                      : ""}
+                  </Typography>
+                </Stack>
+
+                <Box onClick={() => onSelectCert(a.certificate_id)} sx={{ cursor: "pointer" }}>
+                  <Typography variant="subtitle2" fontWeight={700} color="primary" sx={{ overflowWrap: "anywhere" }}>
+                    {a.common_name}
+                  </Typography>
+                  <Typography variant="body2" fontWeight={600} sx={{ mt: 0.25 }}>
+                    {a.title}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" display="block">
+                    {a.message}
+                  </Typography>
+                  <Typography variant="caption" color="primary.main" display="block" sx={{ mt: 0.4, fontWeight: 600 }}>
+                    Action: {a.recommended_action}
+                  </Typography>
+                </Box>
+
+                <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap gap={1} sx={{ pt: 0.5 }}>
+                  <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                    {a.channels_notified.map((ch) => (
+                      <Chip key={ch} size="small" label={ch} variant="outlined" sx={{ height: 20, fontSize: "0.68rem" }} />
+                    ))}
+                  </Stack>
+                  <Stack direction="row" spacing={1}>
+                    {a.status === "open" && (
+                      <Button size="small" startIcon={<CheckIcon />} onClick={() => handleAck(a.id)} sx={{ whiteSpace: "nowrap" }}>
+                        Ack
+                      </Button>
+                    )}
+                    <Button size="small" variant="outlined" startIcon={<AutorenewIcon />} onClick={() => handleQuickRenew(a.certificate_id)} sx={{ whiteSpace: "nowrap" }}>
+                      Renew
+                    </Button>
+                  </Stack>
+                </Stack>
+              </Stack>
+            </Paper>
+          ))
+        )}
+      </Stack>
     </Stack>
   );
 };

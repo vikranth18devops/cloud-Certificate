@@ -26,9 +26,9 @@ export const TabAuthorities: React.FC<Props> = ({ issuers }) => {
 
   return (
     <Stack spacing={3}>
-      <Grid container spacing={2}>
+      <Grid container spacing={2} alignItems="stretch">
         <Grid size={{ xs: 12, md: 4 }}>
-          <Paper sx={{ p: 2.2 }}>
+          <Paper sx={{ p: 2.4, height: "100%" }}>
             <Typography variant="subtitle2" color="text.secondary">
               Integrated Certificate Authorities
             </Typography>
@@ -41,7 +41,7 @@ export const TabAuthorities: React.FC<Props> = ({ issuers }) => {
           </Paper>
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
-          <Paper sx={{ p: 2.2 }}>
+          <Paper sx={{ p: 2.4, height: "100%" }}>
             <Typography variant="subtitle2" color="text.secondary">
               Annual CA Licensing Spend
             </Typography>
@@ -54,7 +54,7 @@ export const TabAuthorities: React.FC<Props> = ({ issuers }) => {
           </Paper>
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
-          <Paper sx={{ p: 2.2 }}>
+          <Paper sx={{ p: 2.4, height: "100%" }}>
             <Typography variant="subtitle2" color="text.secondary">
               ACME / API Auto-Renewal Coverage
             </Typography>
@@ -68,8 +68,8 @@ export const TabAuthorities: React.FC<Props> = ({ issuers }) => {
         </Grid>
       </Grid>
 
-      <TableContainer component={Paper}>
-        <Box sx={{ p: 2, borderBottom: "1px solid rgba(148,163,184,0.14)" }}>
+      <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
+        <Box sx={{ p: 2, borderBottom: 1, borderColor: "divider" }}>
           <Stack direction="row" spacing={1} alignItems="center">
             <AccountBalanceIcon color="primary" />
             <Typography variant="h6">Certificate Authority Inventory & Cost Visibility</Typography>

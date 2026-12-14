@@ -34,7 +34,12 @@ export const TabAudit: React.FC<Props> = ({ logs, onSelectCert }) => {
   return (
     <Stack spacing={2.5}>
       <Paper sx={{ p: 2.2 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2}>
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          justifyContent="space-between"
+          alignItems={{ xs: "stretch", sm: "center" }}
+          spacing={2}
+        >
           <Stack direction="row" spacing={1.5} alignItems="center">
             <HistoryIcon color="primary" />
             <div>
@@ -50,7 +55,7 @@ export const TabAudit: React.FC<Props> = ({ logs, onSelectCert }) => {
             label="Filter Action"
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            sx={{ minWidth: 220 }}
+            sx={{ minWidth: 220, flexShrink: 0 }}
           >
             {actions.map((a) => (
               <MenuItem key={a} value={a}>{a}</MenuItem>
@@ -59,7 +64,7 @@ export const TabAudit: React.FC<Props> = ({ logs, onSelectCert }) => {
         </Stack>
       </Paper>
 
-      <TableContainer component={Paper}>
+      <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
         <Table size="small">
           <TableHead>
             <TableRow>

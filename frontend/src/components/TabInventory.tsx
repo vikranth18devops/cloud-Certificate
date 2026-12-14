@@ -133,7 +133,7 @@ export const TabInventory: React.FC<Props> = ({ certificates, onSelectCert, onRe
   return (
     <Stack spacing={2.5}>
       <Paper sx={{ p: 2 }}>
-        <Stack direction={{ xs: "column", md: "row" }} spacing={2} alignItems="center">
+        <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} alignItems={{ xs: "stretch", md: "center" }} flexWrap="wrap" useFlexGap>
           <TextField
             size="small"
             placeholder="Search CN, SAN, ID, CA, or resource name..."
@@ -182,16 +182,16 @@ export const TabInventory: React.FC<Props> = ({ certificates, onSelectCert, onRe
               <MenuItem key={r} value={r}>{r}</MenuItem>
             ))}
           </TextField>
-          <Button variant="outlined" startIcon={<DownloadIcon />} onClick={handleExportCsv} sx={{ whiteSpace: "nowrap" }}>
+          <Button variant="outlined" startIcon={<DownloadIcon />} onClick={handleExportCsv} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
             Export CSV
           </Button>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setOpenAdd(true)} sx={{ whiteSpace: "nowrap" }}>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setOpenAdd(true)} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
             Register Certificate
           </Button>
         </Stack>
       </Paper>
 
-      <TableContainer component={Paper}>
+      <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
         <Table size="small">
           <TableHead>
             <TableRow>
