@@ -1,7 +1,9 @@
 import React from "react";
 import {
   Box,
+  Button,
   Chip,
+  CircularProgress,
   Divider,
   Drawer,
   IconButton,
@@ -28,6 +30,7 @@ import HistoryIcon from "@mui/icons-material/History";
 import CloudDoneIcon from "@mui/icons-material/CloudDone";
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import AutoModeIcon from "@mui/icons-material/AutoMode";
+import SyncIcon from "@mui/icons-material/Sync";
 import MenuOpenIcon from "@mui/icons-material/MenuOpen";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { PlatformSettings } from "../types";
@@ -92,7 +95,9 @@ interface Props {
     pendingRenewals: number;
   };
   settings: PlatformSettings | null;
+  azureSyncing: boolean;
   onOpenAzureAuth: () => void;
+  onForceSync: () => void;
 }
 
 export const SidebarNav: React.FC<Props> = ({
@@ -104,7 +109,9 @@ export const SidebarNav: React.FC<Props> = ({
   onSelectTab,
   counts,
   settings,
+  azureSyncing,
   onOpenAzureAuth,
+  onForceSync,
 }) => {
   const theme = useTheme();
   const isLight = theme.palette.mode === "light";
@@ -312,70 +319,113 @@ export const SidebarNav: React.FC<Props> = ({
       <Divider />
 
       <Box sx={{ p: mini ? 1 : 1.6 }}>
-        <Tooltip
-          title={
-            settings?.azure_auth_enabled
-              ? `Connected: ${settings.azure_principal_name}`
-              : "Connect Azure Portal"
-          }
-          placement="right"
-        >
-          <Box
-            className="clm-hover-card"
-            onClick={onOpenAzureAuth}
-            sx={{
-              p: mini ? 1 : 1.4,
-              borderRadius: 2.5,
-              cursor: "pointer",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: mini ? "center" : "flex-start",
-              border: "1px solid",
-              borderColor: settings?.azure_auth_enabled
-                ? "success.main"
-                : isLight
-                ? "#dbe4ff"
-                : "rgba(93, 135, 255, 0.35)",
-              bgcolor: settings?.azure_auth_enabled
-                ? isLight
-                  ? "#e6fffa"
-                  : "rgba(19, 222, 185, 0.1)"
-                : isLight
-                ? "#ecf2ff"
-                : "rgba(93, 135, 255, 0.1)",
-            }}
+        <Stack spacing={1}>
+          <Tooltip
+            title={
+              settings?.azure_auth_enabled
+                ? `Connected: ${settings.azure_principal_name}`
+                : "Connect Azure Portal"
+            }
+            placement="right"
           >
-            <Stack direction="row" spacing={1} alignItems="center">
-              {settings?.azure_auth_enabled ? (
-                <CloudDoneIcon fontSize="small" color="success" />
-              ) : (
-                <VpnKeyIcon fontSize="small" color="primary" />
-              )}
+            <Box
+              className="clm-hover-card"
+              onClick={onOpenAzureAuth}
+              sx={{
+                p: mini ? 1 : 1.4,
+                borderRadius: 2.5,
+                cursor: "pointer",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: mini ? "center" : "flex-start",
+                border: "1px solid",
+                borderColor: settings?.azure_auth_enabled
+                  ? "success.main"
+                  : isLight
+                  ? "#dbe4ff"
+                  : "rgba(93, 135, 255, 0.35)",
+                bgcolor: settings?.azure_auth_enabled
+                  ? isLight
+                    ? "#e6fffa"
+                    : "rgba(19, 222, 185, 0.1)"
+                  : isLight
+                  ? "#ecf2ff"
+                  : "rgba(93, 135, 255, 0.1)",
+              }}
+            >
+              <Stack direction="row" spacing={1} alignItems="center">
+                {settings?.azure_auth_enabled ? (
+                  <CloudDoneIcon fontSize="small" color="success" />
+                ) : (
+                  <VpnKeyIcon fontSize="small" color="primary" />
+                )}
+                {!mini && (
+                  <Typography
+                    variant="caption"
+                    fontWeight={700}
+                    color={settings?.azure_auth_enabled ? "success.dark" : "primary.main"}
+                  >
+                    {settings?.azure_auth_enabled ? "Azure Connected" : "Azure Portal Sign-In"}
+                  </Typography>
+                )}
+              </Stack>
               {!mini && (
                 <Typography
                   variant="caption"
-                  fontWeight={700}
-                  color={settings?.azure_auth_enabled ? "success.dark" : "primary.main"}
+                  color="text.secondary"
+                  display="block"
+                  noWrap
+                  sx={{ mt: 0.3, width: "100%" }}
                 >
-                  {settings?.azure_auth_enabled ? "Azure Connected" : "Azure Portal Sign-In"}
+                  {settings?.azure_auth_enabled
+                    ? settings.azure_principal_name || "Authenticated Session"
+                    : "Sync live cloud certs"}
                 </Typography>
               )}
-            </Stack>
-            {!mini && (
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                display="block"
-                noWrap
-                sx={{ mt: 0.3, width: "100%" }}
+            </Box>
+          </Tooltip>
+
+          {mini ? (
+            <Tooltip
+              title={
+                settings?.azure_auth_enabled
+                  ? "Force Sync Azure"
+                  : "Force Sync Discovery"
+              }
+              placement="right"
+            >
+              <IconButton
+                size="small"
+                color="primary"
+                disabled={azureSyncing}
+                onClick={onForceSync}
+                sx={{
+                  border: `1px solid ${theme.palette.divider}`,
+                  borderRadius: 2,
+                }}
               >
-                {settings?.azure_auth_enabled
-                  ? settings.azure_principal_name || "Authenticated Session"
-                  : "Sync live cloud certs"}
-              </Typography>
-            )}
-          </Box>
-        </Tooltip>
+                {azureSyncing ? <CircularProgress size={16} /> : <SyncIcon fontSize="small" />}
+              </IconButton>
+            </Tooltip>
+          ) : (
+            <Button
+              fullWidth
+              size="small"
+              variant="outlined"
+              color="primary"
+              disabled={azureSyncing}
+              onClick={onForceSync}
+              startIcon={azureSyncing ? <CircularProgress size={14} /> : <SyncIcon fontSize="small" />}
+              sx={{ justifyContent: "center", whiteSpace: "nowrap" }}
+            >
+              {azureSyncing
+                ? "Force Syncing..."
+                : settings?.azure_auth_enabled
+                ? "Force Sync Azure"
+                : "Force Sync"}
+            </Button>
+          )}
+        </Stack>
       </Box>
     </Box>
   );

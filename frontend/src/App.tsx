@@ -93,6 +93,7 @@ export const App: React.FC = () => {
   const [azureModalOpen, setAzureModalOpen] = useState(false);
   const [notifAnchor, setNotifAnchor] = useState<HTMLElement | null>(null);
   const [loading, setLoading] = useState(true);
+  const [azureSyncing, setAzureSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
@@ -187,6 +188,35 @@ export const App: React.FC = () => {
     loadAll();
   }, [loadAll]);
 
+  useEffect(() => {
+    if (!statusNotice) return;
+    const timer = window.setTimeout(() => setStatusNotice(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [statusNotice]);
+
+  const handleForceSync = async () => {
+    setAzureSyncing(true);
+    setError(null);
+    try {
+      if (settings?.azure_auth_enabled) {
+        const res = await clmApi.syncAzureNow();
+        setStatusNotice(
+          `Azure force sync completed: ${res.certs_discovered} certificate(s) across ${res.subscriptions.length} subscription(s).`
+        );
+      } else {
+        const res = await clmApi.syncDiscovery({});
+        setStatusNotice(
+          `Discovery force sync completed across ${res.synced_sources} source(s).`
+        );
+      }
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Force sync failed");
+    } finally {
+      setAzureSyncing(false);
+    }
+  };
+
   const handleToggleTheme = () => {
     const next: PaletteMode = themeMode === "light" ? "dark" : "light";
     setThemeMode(next);
@@ -231,7 +261,9 @@ export const App: React.FC = () => {
             pendingRenewals: pendingRenewalsCount,
           }}
           settings={settings}
+          azureSyncing={azureSyncing}
           onOpenAzureAuth={() => setAzureModalOpen(true)}
+          onForceSync={handleForceSync}
         />
 
         <Box
@@ -531,32 +563,22 @@ export const App: React.FC = () => {
 
             {settings &&
               !settings.mock_data_enabled &&
+              !settings.azure_auth_enabled &&
               overview &&
               overview.total_certificates === 0 && (
                 <Alert
-                  severity={settings.azure_auth_enabled ? "info" : "warning"}
+                  severity="warning"
                   sx={{ mb: 2.5 }}
                   action={
                     <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                      {!settings.azure_auth_enabled ? (
-                        <Button
-                          size="small"
-                          variant="contained"
-                          onClick={() => setAzureModalOpen(true)}
-                          sx={{ whiteSpace: "nowrap" }}
-                        >
-                          Authenticate Azure Portal
-                        </Button>
-                      ) : (
-                        <Button
-                          size="small"
-                          variant="contained"
-                          onClick={() => setAzureModalOpen(true)}
-                          sx={{ whiteSpace: "nowrap" }}
-                        >
-                          Re-Sync Azure
-                        </Button>
-                      )}
+                      <Button
+                        size="small"
+                        variant="contained"
+                        onClick={() => setAzureModalOpen(true)}
+                        sx={{ whiteSpace: "nowrap" }}
+                      >
+                        Authenticate Azure Portal
+                      </Button>
                       <Button
                         size="small"
                         variant="outlined"
@@ -575,22 +597,9 @@ export const App: React.FC = () => {
                     </Stack>
                   }
                 >
-                  {settings.azure_auth_enabled ? (
-                    <>
-                      <strong>Azure Portal Connected ({settings.azure_principal_name}).</strong>{" "}
-                      Connected subscription(s):{" "}
-                      {settings.azure_subscriptions.join(", ") || "None"} — currently{" "}
-                      <strong>0 certificates</strong> exist in Azure Key Vault, Application Gateway,
-                      or App Services. Scan any live TLS endpoint in Cloud Discovery or switch Mock
-                      Data ON to explore sample data.
-                    </>
-                  ) : (
-                    <>
-                      <strong>Mock Data is Disabled.</strong> No live certificates are loaded yet.
-                      Authenticate with Azure Portal (Microsoft Entra ID) to load your live Azure
-                      inventory, or scan a live TLS endpoint in Cloud Discovery.
-                    </>
-                  )}
+                  <strong>Mock Data is Disabled.</strong> No live certificates are loaded yet.
+                  Authenticate with Azure Portal (Microsoft Entra ID) to load your live Azure
+                  inventory, or scan a live TLS endpoint in Cloud Discovery.
                 </Alert>
               )}
 

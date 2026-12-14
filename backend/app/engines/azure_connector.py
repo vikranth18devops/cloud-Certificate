@@ -233,25 +233,46 @@ def sync_existing_azure_session(db: Session) -> dict:
     cfg = get_platform_settings(db)
     if not cfg.azure_auth_enabled:
         raise ValueError("Azure Portal authentication is not enabled.")
-    arm_token = _SESSION_TOKENS.get("arm")
-    kv_token = _SESSION_TOKENS.get("kv")
-    if not arm_token and cfg.azure_auth_method == "az_cli":
-        arm_token = _run_az_json(["account", "get-access-token", "--resource", "https://management.azure.com"])["accessToken"]
-        _SESSION_TOKENS["arm"] = arm_token
+
+    if cfg.azure_auth_method in ("az_cli", "portal_browser", "email_password"):
         try:
-            kv_token = _run_az_json(["account", "get-access-token", "--resource", "https://vault.azure.net"])["accessToken"]
-            _SESSION_TOKENS["kv"] = kv_token
-        except Exception:
-            kv_token = None
-    if not arm_token:
-        raise ValueError("Azure session token expired. Please re-authenticate with Azure Portal.")
-    return sync_live_azure_inventory(
-        db,
-        arm_token=arm_token,
-        kv_token=kv_token,
-        tenant_id=cfg.azure_tenant_id or "azure-tenant",
-        actor=cfg.azure_principal_name or "azure-portal-sync",
-    )
+            arm_token, kv_token, resolved_tenant, resolved_principal = _acquire_az_cli_tokens(
+                cfg.azure_tenant_id
+            )
+            _SESSION_TOKENS["arm"] = arm_token
+            if kv_token:
+                _SESSION_TOKENS["kv"] = kv_token
+            else:
+                _SESSION_TOKENS.pop("kv", None)
+            cfg.azure_tenant_id = resolved_tenant or cfg.azure_tenant_id
+            cfg.azure_principal_name = resolved_principal or cfg.azure_principal_name
+            db.commit()
+        except Exception as exc:
+            _SESSION_TOKENS.clear()
+            raise ValueError(
+                f"Azure session token expired and could not be refreshed automatically. Please click 'Azure Connected' and sign in again. ({exc})"
+            )
+    else:
+        arm_token = _SESSION_TOKENS.get("arm")
+        kv_token = _SESSION_TOKENS.get("kv")
+        if not arm_token:
+            raise ValueError("Service Principal token expired. Please re-authenticate in Azure Portal Sign-In.")
+
+    try:
+        return sync_live_azure_inventory(
+            db,
+            arm_token=arm_token,
+            kv_token=kv_token,
+            tenant_id=cfg.azure_tenant_id or "azure-tenant",
+            actor=cfg.azure_principal_name or "azure-portal-sync",
+        )
+    except ValueError as exc:
+        if "ExpiredAuthenticationToken" in str(exc) or "(401)" in str(exc):
+            _SESSION_TOKENS.clear()
+            raise ValueError(
+                "Azure access token expired. Please open Azure Sign-In and re-authenticate."
+            )
+        raise
 
 
 def _arm_get(client: httpx.Client, url: str, token: str) -> dict:
